@@ -1351,6 +1351,10 @@ export type Database = {
           }
           "Returns": string
         }
+        "begin_development_pickup_run": {
+          "Args": Record<never, never>
+          "Returns": string
+        }
         "branch_operations": {
           "Args": {
             "p_branch": string
@@ -1374,6 +1378,13 @@ export type Database = {
             "p_discard"?: Array<string>
           }
           "Returns": Array<string>
+        }
+        "claim_development_pickup_email": {
+          "Args": Record<never, never>
+          "Returns": Array<{
+            "job_id": string | null
+            "lease_token": string | null
+          }>
         }
         "commerce_collections": {
           "Args": {
@@ -1405,6 +1416,22 @@ export type Database = {
             "p_request": string
           }
           "Returns": string
+        }
+        "finish_development_pickup_run": {
+          "Args": {
+            "p_run": string
+            "p_outcome": string
+            "p_processed": number
+          }
+          "Returns": boolean
+        }
+        "finish_development_pickup_send": {
+          "Args": {
+            "p_job": string
+            "p_token": string
+            "p_outcome": string
+          }
+          "Returns": boolean
         }
         "finish_notification_job": {
           "Args": {
@@ -1679,6 +1706,14 @@ export type Database = {
             "p_reference": string
           }
           "Returns": string
+        }
+        "record_development_pickup_evidence": {
+          "Args": {
+            "p_event": string
+            "p_message": string
+            "p_evidence": string
+          }
+          "Returns": boolean
         }
         "record_late_receipt": {
           "Args": {

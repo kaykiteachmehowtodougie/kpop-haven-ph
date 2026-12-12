@@ -13,7 +13,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "lint": "eslint . --max-warnings 0",
-    "test": "node --test tests/storefront.test.mjs tests/admin.test.mjs tests/auth-rules.test.mjs tests/checkout-placement-traffic.test.mjs tests/order-rules.test.mjs",
+    "test": "node --test tests/storefront.test.mjs tests/admin.test.mjs tests/auth-rules.test.mjs tests/checkout-placement-traffic.test.mjs tests/order-rules.test.mjs tests/development-pickup-worker.test.mjs",
     "test:browser": "node tests/storefront.browser.mjs",
     "test:admin:browser": "node tests/admin.browser.mjs",
     "typecheck": "tsc --noEmit"

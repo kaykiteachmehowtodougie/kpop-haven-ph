@@ -87,11 +87,16 @@ select ok((select inventory_retail_centavos from public.branch_operations('351f8
 reset role;
 create temporary table jobs(job_id uuid, lease_token uuid, notification_id uuid,event_kind text);
 grant select,insert on jobs to service_role;
+grant select on jobs to authenticated;
 set local role service_role;
 insert into jobs select * from public.lease_notification_jobs('in_app',50) where event_kind = 'order_ready_for_pickup';
 select is((select count(*) from jobs),1::bigint,'readiness queues a leaseable in-app job');
-select ok((select public.finish_notification_job(job_id,lease_token,true,'DEV in-app acknowledgement') from jobs),
-  'service role records confirmed in-app notice issuance');
+select ok(not (select public.finish_notification_job(job_id,lease_token,true,'DEV in-app acknowledgement') from jobs),
+  'service role cannot acknowledge a customer notice');
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"960f8c2d-d2a7-4642-a440-000000000021","role":"authenticated"}';
+select public.mark_order_notification_read(notification_id) from jobs;
 
 reset role;
 select ok((select ready_notice_issued_at >= ready_at from public.orders where id = (select key from edge where label = 'cash')),

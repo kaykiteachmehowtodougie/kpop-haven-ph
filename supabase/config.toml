@@ -21,3 +21,9 @@ enable_signup = false
 
 [storage]
 enabled = true
+
+[functions.development-pickup-email]
+verify_jwt = false
+
+[functions.development-pickup-evidence]
+verify_jwt = false
