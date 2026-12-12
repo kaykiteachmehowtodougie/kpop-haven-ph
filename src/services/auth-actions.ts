@@ -1,17 +1,13 @@
-import { developmentOrigin, passwordIssue, validEmail } from './auth-rules'
-import { registrationRequiresConfirmation, supabase } from './supabase'
+import { passwordIssue, validEmail } from './auth-rules'
+import { authCallbackUrl, registrationRequiresConfirmation, supabase } from './supabase'
 
 const requested = 'If the address is eligible, check your inbox for the link.'
-const emailError = 'We could not request the email. Try again later or check the development email setup.'
-
-function callbackUrl() {
-  return window.location.origin === developmentOrigin ? developmentOrigin + '/auth/callback' : null
-}
+const emailError = 'We could not request the email. Try again later.'
 
 export async function requestAuthEmail(email: string, resend: boolean) {
   const client = supabase
-  const redirectTo = callbackUrl()
-  if (!client || !redirectTo) return 'Open the development site at http://localhost:5173 to request an email.'
+  const redirectTo = authCallbackUrl()
+  if (!client || !redirectTo) return 'Email verification and recovery are unavailable on this site.'
   if (!validEmail(email)) return 'Enter a valid email address.'
 
   try {
@@ -29,8 +25,8 @@ export async function registerCustomer({ name, email, phone, password, confirmat
   name: string; email: string; phone: string; password: string; confirmation: string
 }) {
   const client = supabase
-  const redirectTo = callbackUrl()
-  if (!client || !redirectTo) return 'Open the development site at http://localhost:5173 to register.'
+  const redirectTo = authCallbackUrl()
+  if (!client || !redirectTo) return 'Registration is unavailable on this site.'
   if (!name || name.length > 100 || !validEmail(email) || phone.replace(/\D/g, '').length < 10 || phone.length > 30) {
     return 'Enter your name, a valid email address, and a valid mobile number.'
   }
@@ -47,7 +43,7 @@ export async function registerCustomer({ name, email, phone, password, confirmat
     })
     if (data.session) {
       await client.auth.signOut({ scope: 'local' })
-      return 'Registration requires email confirmation. Check the development Auth settings.'
+      return 'Registration requires email confirmation. Contact support if this continues.'
     }
     if (error && !['user_already_exists', 'email_exists'].includes(error.code ?? '')) return emailError
     return 'If the address is eligible, check your inbox to verify your email before signing in.'
@@ -57,7 +53,7 @@ export async function registerCustomer({ name, email, phone, password, confirmat
 }
 
 export async function signInWithPassword(email: string, password: string) {
-  if (!supabase) return 'Sign-in is unavailable with the current development configuration.'
+  if (!supabase) return 'Sign-in is unavailable on this site.'
   if (!validEmail(email) || !password) return 'Enter a valid email address and password.'
   try {
     const { error } = await supabase.auth.signInWithPassword({ email, password })

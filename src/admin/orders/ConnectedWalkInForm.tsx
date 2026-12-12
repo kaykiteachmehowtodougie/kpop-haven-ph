@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
-import { checkoutError } from '../../services/checkout'
+import { checkoutError, orderingUnavailable, readWalkInAvailability } from '../../services/checkout'
 import { orderClient } from '../../services/orders'
 import { useAdmin } from '../context'
 import type { Branch } from '../model'
+import { useReport } from '../reports/report-api'
 
 type Line = { variant_id: string; quantity: number; label: string }
 
@@ -16,6 +17,7 @@ export default function ConnectedWalkInForm({ close, saved }: { close: () => voi
   const [error, setError] = useState('')
   const request = useRef<{ key: string; fingerprint: string }>(undefined)
   const locked = useRef(false)
+  const availability = useReport(readWalkInAvailability)
   const variants = products.filter((product) => product.published && !product.preorder)
     .flatMap((product) => product.variants.filter((item) => item.sellable !== false).map((item) => ({
       id: item.id, label: product.name + ' · ' + item.label,
@@ -35,6 +37,13 @@ export default function ConnectedWalkInForm({ close, saved }: { close: () => voi
     setLines([...lines.filter((line) => line.variant_id !== variant), { variant_id: variant, quantity: combined, label: choice.label }])
   }
 
+  if (!availability.data?.placement_allowed) return <section className="panel add-form" aria-label="New branch order">
+    {availability.error ? <p role="alert">Could not check ordering availability. <button type="button" onClick={availability.retry}>Retry</button></p>
+      : <p role="status">{availability.data ? orderingUnavailable(availability.data.environment) : 'Checking ordering availability…'}</p>}
+    <button type="button" className="row-action" onClick={close}>Close form</button>
+  </section>
+  const testing = availability.data.environment !== 'production'
+
   return <form className="add-form panel admin-form" aria-label="New branch order" onSubmit={async (event) => {
     event.preventDefault()
     const branchId = branch ? catalog?.branchIds[branch] : undefined
@@ -52,14 +61,17 @@ export default function ConnectedWalkInForm({ close, saved }: { close: () => voi
         p_key: request.current.key, p_method: 'pickup', p_payment: 'cash_pickup', p_branch: branchId,
         p_contact: { name }, p_lines: items, p_walk_in: true,
       })
-      if (failure || !data) throw failure
+      if (failure || !data) {
+        if (failure?.code === '42501') availability.retry()
+        throw failure
+      }
       refreshCatalog()
       saved(data)
     } catch (failure) { setError(checkoutError(failure, 'Could not save the branch order. Try again.')) }
     finally { locked.current = false; setBusy(false) }
   }}>
-    <p className="span-row">Record a fictional walk-in pickup. Cash collection is recorded separately when the order is ready.</p>
-    <label>Customer name<input name="customer" defaultValue="Fictional walk-in" required disabled={busy} /></label>
+    <p className="span-row">Record a {testing ? 'fictional ' : ''}walk-in pickup. Cash collection is recorded separately when the order is ready.</p>
+    <label>Customer name<input name="customer" defaultValue={testing ? 'Fictional walk-in' : ''} required disabled={busy} /></label>
     <label>Branch<select value={branch} disabled={busy} onChange={(event) => {
       setBranch(event.target.value as Branch); setLines([]); setVariant(''); setError('')
     }}>{availableBranches.map((name) => <option key={name}>{name}</option>)}</select></label>

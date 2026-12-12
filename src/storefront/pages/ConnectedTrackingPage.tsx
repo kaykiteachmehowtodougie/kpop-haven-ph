@@ -6,6 +6,7 @@ import { usePageTitle } from '../../hooks/usePageTitle'
 import { useAuth } from '../../services/auth-context'
 import { checkoutError } from '../../services/checkout'
 import { orderClient, privateUploadPath, readOrderDetail, uploadOrderFile, type OrderDetail } from '../../services/orders'
+import { configuredEnvironment } from '../../services/supabase'
 import { money } from '../../utils/money'
 
 function UploadEvidence({ subject, payment, done }: { subject: string; payment: boolean; done: () => void }) {
@@ -74,9 +75,11 @@ function CustomerOrderActions({ order, reload }: { order: OrderDetail; reload: (
         <p>Proof deadline: {order.deadline ? orderDate(order.deadline) : 'Unavailable'} (Manila time)</p>
       </>}
       {canSubmitProof(order) && <>
-        <h3>Development payment instructions</h3>
-        <p>{paymentInstructions(order.payment_method)}</p>
-        <p>Do not transfer real funds.</p>
+        {configuredEnvironment === 'development' || configuredEnvironment === 'staging' ? <>
+          <h3>{configuredEnvironment === 'development' ? 'Development' : 'Staging'} payment instructions</h3>
+          <p>{paymentInstructions(order.payment_method)}</p>
+          <p>Do not transfer real funds.</p>
+        </> : <p>Online payment instructions are unavailable. Contact support for approved payment details.</p>}
         <UploadEvidence key={order.proofs.length} subject={order.id} payment done={reload} />
       </>}
     </>}

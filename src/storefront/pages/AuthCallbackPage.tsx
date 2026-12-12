@@ -2,8 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { useAuth } from '../../services/auth-context'
-import { passwordIssue } from '../../services/auth-rules'
-import { supabase } from '../../services/supabase'
+import { authCallbackPath, passwordIssue } from '../../services/auth-rules'
+import { authCallbackUrl, supabase } from '../../services/supabase'
 import Button from '../components/Button'
 import Field from '../components/Field'
 import Logo from '../components/Logo'
@@ -17,9 +17,11 @@ function callbackResult(): Promise<CallbackResult> {
   const params = new URLSearchParams(window.location.search)
   const code = params.get('code')
   if (window.location.search || window.location.hash) {
-    window.history.replaceState(window.history.state, '', '/auth/callback')
+    window.history.replaceState(window.history.state, '', authCallbackPath)
   }
-  if (!client || !code || params.has('error')) return Promise.resolve({ status: 'invalid' })
+  if (!client || window.location.origin + window.location.pathname !== authCallbackUrl()
+    || params.getAll('code').length !== 1 || params.getAll('sb_flow_id').length > 1
+    || !code || params.has('error')) return Promise.resolve({ status: 'invalid' })
 
   queryInProgress = client.auth.exchangeCodeForSession(code, {
     flowId: params.get('sb_flow_id') ?? undefined,

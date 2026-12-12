@@ -2,13 +2,14 @@ import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetSta
 import { addQuantity, bagItems, bagStorageKey, readBag, setQuantity, type BagLine } from '../features/bag/bag'
 import { reviewStorefrontBag, type CheckoutSelection } from '../services/checkout'
 import { useCustomerBag } from './useCustomerBag'
-import { appMode } from '../services/supabase'
+import { appMode, configuredEnvironment } from '../services/supabase'
 import { usePublicCatalog } from './usePublicCatalog'
 import type { Product } from '../features/catalog/products'
 import { blankDetails, checkVoucher, type Fulfillment, type VoucherState } from '../features/checkout/preview'
 import { storefrontContext, type SavedAddress } from './StorefrontContext'
 
-const storageKey = appMode === 'demo' ? bagStorageKey : bagStorageKey + '-hosted-guest'
+const storageKey = appMode === 'demo' ? bagStorageKey : bagStorageKey + '-hosted-guest' +
+  (configuredEnvironment && configuredEnvironment !== 'development' ? '-' + configuredEnvironment : '')
 
 function loadBag() {
   try { return readBag(localStorage.getItem(storageKey), appMode !== 'demo') }

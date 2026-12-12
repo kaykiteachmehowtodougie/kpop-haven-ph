@@ -33,7 +33,7 @@ export function RouteAccess({ workspace = false }: { workspace?: boolean }) {
   let feedback: ReactNode
   if (auth.status === 'loading') feedback = <p className="content-section" role="status">Checking your session…</p>
   else if (auth.status === 'unavailable') feedback = <AccessMessage workspace={workspace} retry title="Sign-in unavailable"
-    message="Connection or account access could not be verified. Check the development configuration or try again." />
+    message="Connection or account access could not be verified. Check the site configuration or try again." />
   else if (!permitted) feedback = <AccessMessage workspace={workspace} title="Access unavailable"
     message={auth.access?.role === 'unverified' ? 'Verify your email address before continuing.' : 'This account does not have access to this area.'} />
 

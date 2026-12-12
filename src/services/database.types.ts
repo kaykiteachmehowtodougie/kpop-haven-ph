@@ -1475,6 +1475,10 @@ export type Database = {
             "branch_codes": Array<string> | null
           }>
         }
+        "read_application_environment": {
+          "Args": Record<never, never>
+          "Returns": string
+        }
         "read_best_sellers": {
           "Args": {
             "p_from"?: string
@@ -1544,6 +1548,23 @@ export type Database = {
         }
         "read_checkout_options": {
           "Args": Record<never, never>
+          "Returns": Json
+        }
+        "read_customer_directory": {
+          "Args": {
+            "p_query"?: string
+            "p_activity"?: string
+            "p_offset"?: number
+            "p_limit"?: number
+          }
+          "Returns": Json
+        }
+        "read_customer_management_detail": {
+          "Args": {
+            "p_customer": string
+            "p_offset"?: number
+            "p_limit"?: number
+          }
           "Returns": Json
         }
         "read_inventory_history": {
@@ -1637,6 +1658,19 @@ export type Database = {
             "images": Json | null
             "sku": string | null
           }>
+        }
+        "read_voucher_workspace": {
+          "Args": {
+            "p_query"?: string
+            "p_status"?: string
+            "p_offset"?: number
+            "p_limit"?: number
+          }
+          "Returns": Json
+        }
+        "read_walk_in_availability": {
+          "Args": Record<never, never>
+          "Returns": Json
         }
         "record_cash_settlement": {
           "Args": {
@@ -1850,6 +1884,13 @@ export type Database = {
             "p_enabled": boolean
           }
           "Returns": undefined
+        }
+        "set_voucher_enabled": {
+          "Args": {
+            "p_voucher": string
+            "p_enabled": boolean
+          }
+          "Returns": string
         }
         "stage_catalog_images": {
           "Args": {

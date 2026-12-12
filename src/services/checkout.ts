@@ -1,4 +1,5 @@
 import type { BagLine } from '../features/bag/bag'
+import type { AppEnvironment } from './auth-rules'
 import type { Database } from './database.types'
 import { supabase } from './supabase'
 
@@ -28,11 +29,16 @@ export type CheckoutQuote = {
   voucher_snapshot: { code: string; kind: string } | null
   cart: { variant_id: string; quantity: number; price_centavos: number; name: string; label: string }[]
 }
-export type CheckoutOptions = {
+export type OrderingAvailability = { environment: AppEnvironment | 'unconfigured' | null; placement_allowed: boolean }
+export type CheckoutOptions = OrderingAvailability & {
   pickup: { id: string; name: string; address?: string }[]
-  fixture_account: boolean
   recipient: string
   phone: string | null
+}
+
+export function orderingUnavailable(environment: OrderingAvailability['environment']) {
+  return environment === 'development' || environment === 'staging'
+    ? 'Ordering is available only to approved fictional test accounts.' : 'Ordering is currently unavailable.'
 }
 
 function client() {
@@ -66,6 +72,12 @@ export async function readCheckoutOptions(signal: AbortSignal): Promise<Checkout
   const { data, error } = await client().rpc('read_checkout_options').abortSignal(signal)
   if (error) throw error
   return data as CheckoutOptions
+}
+
+export async function readWalkInAvailability(signal: AbortSignal): Promise<OrderingAvailability> {
+  const { data, error } = await client().rpc('read_walk_in_availability').abortSignal(signal)
+  if (error) throw error
+  return data as OrderingAvailability
 }
 
 function args(options: CheckoutSelection) {

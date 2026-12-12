@@ -7,8 +7,10 @@ import AdminProvider from './AdminProvider'
 import AdminOnly from './components/AdminOnly'
 import AdminLoginPage from './pages/AdminLoginPage'
 import CatalogPage from './pages/CatalogPage'
+import ConnectedCustomersPage from './pages/ConnectedCustomersPage'
 import ConnectedInventoryReport from './pages/ConnectedInventoryReport'
 import ConnectedOrdersPage from './pages/ConnectedOrdersPage'
+import ConnectedVouchersPage from './pages/ConnectedVouchersPage'
 import ConnectedOverviewPage from './pages/ConnectedOverviewPage'
 import ConnectedReportsPage from './pages/ConnectedReportsPage'
 import CustomersPage from './pages/CustomersPage'
@@ -27,8 +29,10 @@ export default function AdminRoutes() {
           <Route path="orders" element={appMode === 'connected' ? <ConnectedOrdersPage /> : <OrdersPage />} />
           <Route path="products" element={<CatalogPage key="products" />} />
           <Route path="inventory" element={<CatalogPage key="inventory" inventory />} />
-          <Route path="customers" element={<CustomersPage />} />
-          <Route path="vouchers" element={<AdminOnly title="Vouchers"><VouchersPage /></AdminOnly>} />
+          <Route path="customers" element={appMode === 'connected'
+            ? <AdminOnly title="Customers"><ConnectedCustomersPage /></AdminOnly> : <CustomersPage />} />
+          <Route path="vouchers" element={<AdminOnly title="Vouchers">{appMode === 'connected'
+            ? <ConnectedVouchersPage /> : <VouchersPage />}</AdminOnly>} />
           <Route path="reports/sales" element={<AdminOnly title="Sales report">{appMode === 'connected' ? <ConnectedReportsPage key="sales" kind="sales" /> : <ReportsPage key="sales" kind="sales" />}</AdminOnly>} />
           <Route path="reports/best-sellers" element={<AdminOnly title="Best sellers">{appMode === 'connected' ? <ConnectedReportsPage key="best" kind="best" /> : <ReportsPage key="best" kind="best" />}</AdminOnly>} />
           <Route path="reports/inventory" element={<AdminOnly title="Inventory report">{appMode === 'connected' ? <ConnectedInventoryReport /> : <InventoryReport />}</AdminOnly>} />

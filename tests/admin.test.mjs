@@ -3,9 +3,51 @@ import test from 'node:test'
 import { demoCsv } from '../src/admin/csv.ts'
 import { chartBuckets, displayStatus, needsAction, orderTotal, periodStart, productStock, rankLines, saleOrders, setStock, shiftDay } from '../src/admin/metrics.ts'
 import { averageCollection, inventorySummary, netCollectionBuckets } from '../src/admin/reports/report-calculations.ts'
+import { manilaVoucherInput, parseVoucherForm } from '../src/admin/vouchers/voucher-input.ts'
 
 const line = { productId: 'daydream', variantId: 'blue-noon', name: 'Daydream', variant: 'Blue Noon', artist: 'ENHYPEN', price: 10.15, quantity: 3 }
 const order = { id: 'DEMO', date: '2026-12-11', branch: 'Silay', status: 'Processing', payment: 'Pending', lines: [line] }
+
+function voucherForm(overrides = {}) {
+  const form = new FormData()
+  for (const [key, value] of Object.entries({ code: ' dev-qa ', kind: 'percentage', amount: '12.05', minimum: '500.25',
+    starts: '2034-03-10T00:00', expires: '2034-03-11T00:00', maximum: '20', per_customer: '', enabled: '', ...overrides })) {
+    form.set(key, value)
+  }
+  form.append('category', 'fixture-category')
+  return form
+}
+
+test('voucher input keeps basis points, centavos, Philippine times and nullable caps', () => {
+  assert.deepEqual(parseVoucherForm(voucherForm()), {
+    p_voucher: null, p_code: 'DEV-QA', p_kind: 'percentage', p_amount: 1205, p_minimum: 50025,
+    p_starts: '2034-03-09T16:00:00.000Z', p_expires: '2034-03-10T16:00:00.000Z',
+    p_max: 20, p_per_customer: null, p_categories: ['fixture-category'], p_enabled: false,
+  })
+  assert.equal(manilaVoucherInput('2034-03-09T16:00:00Z'), '2034-03-10T00:00:00')
+})
+
+test('voucher validation rejects invalid discounts, calendars and use limits', () => {
+  for (const invalid of [{ amount: '100.01' }, { kind: 'fixed', amount: '0' }, { kind: 'unknown' },
+    { expires: '2034-02-30T00:00' }, { expires: '2034-03-10T00:00' }, { maximum: '0' },
+    { maximum: '1.5' }, { per_customer: '2147483648' }]) {
+    assert.throws(() => parseVoucherForm(voucherForm(invalid)))
+  }
+  const input = parseVoucherForm(voucherForm({ kind: 'free_shipping', amount: '999', maximum: '', enabled: 'enabled' }))
+  assert.equal(input.p_amount, 0)
+  assert.equal(input.p_max, null)
+  assert.equal(input.p_enabled, true)
+})
+
+test('voucher edits retain stored time precision and reject a cap below existing uses', () => {
+  const current = { id: 'fixture-id', starts_at: '2034-03-09T16:00:00.123Z', expires_at: '2034-03-10T16:00:00.456Z',
+    maximum_uses: 20, reserved: 1, redeemed: 1 }
+  const edited = parseVoucherForm(voucherForm({ maximum: '2' }), current)
+  assert.equal(edited.p_voucher, current.id)
+  assert.equal(edited.p_starts, current.starts_at)
+  assert.equal(edited.p_expires, current.expires_at)
+  assert.throws(() => parseVoucherForm(voucherForm({ maximum: '1' }), current), /reserved and redeemed/)
+})
 
 test('branch stock keys include variant and reject invalid or negative adjustment', () => {
   const a = { productId: 'daydream', variantId: 'blue-noon', branch: 'Silay' }

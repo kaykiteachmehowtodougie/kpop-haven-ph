@@ -57,7 +57,7 @@ export default function AdminLayout() {
           <Outlet />
           <p className="demo-note">{mode === 'demo'
             ? 'Demonstration data · Preview permissions only.'
-            : 'Connected catalog, inventory, orders and reports · Customer and voucher management use sample data.'}</p>
+            : 'Connected catalog, inventory, orders, customers, vouchers and reports.'}</p>
         </div>
       </main>
     </div>

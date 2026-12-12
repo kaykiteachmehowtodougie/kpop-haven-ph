@@ -1475,6 +1475,22 @@
     padding:7px 9px;
     min-height:36px;
   }
+  .voucher-category-options {
+    display:grid;
+    gap:7px;
+    grid-column:1/-1;
+    margin:0;
+    border:1px solid #e1ddd7;
+    border-radius:7px;
+  }
+  .admin-form .voucher-category-options label {
+    grid-template-columns:auto 1fr;
+    align-items:center;
+  }
+  .admin-form .voucher-category-options input {
+    width:auto;
+    min-height:0;
+  }
   .form-error {
     color:#a82945;
     font-size:12px;

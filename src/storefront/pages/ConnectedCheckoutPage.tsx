@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { useAuth } from '../../services/auth-context'
-import { readCheckoutOptions, type CheckoutMethod, type CheckoutOptions } from '../../services/checkout'
+import { orderingUnavailable, readCheckoutOptions, type CheckoutMethod, type CheckoutOptions } from '../../services/checkout'
 import { useStorefront, type SavedAddress } from '../StorefrontContext'
 import AddressBook from '../account/AddressBook'
 import { readAddresses, saveAddress } from '../account/ConnectedAccount'
@@ -57,7 +57,7 @@ export default function ConnectedCheckoutPage() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!data || !bagReady || bagRevision == null || bagBusy) return
+    if (!data?.options.placement_allowed || !bagReady || bagRevision == null || bagBusy) return
     if (method === 'delivery' ? !picked : !availableBranch) {
       setIssue(method === 'delivery' ? 'Select a saved delivery address.' : 'Select a pickup branch.')
       return
@@ -81,11 +81,16 @@ export default function ConnectedCheckoutPage() {
       : <p role="status">Loading checkout details…</p>}
   </div>
 
+  const { environment, placement_allowed: placementAllowed } = data.options
+  const testing = environment === 'development' || environment === 'staging'
+
   return <div className="checkout-page content-section">
     <Button variant="ghost" onClick={() => navigate('/cart')}><ArrowLeft size={15} /> Back to bag</Button>
     <div className="checkout-title">
-      <span className="kicker">Development checkout</span><h1>How should we get it to you?</h1>
-      <p>Use fictional contact and address details in the development store.</p>
+      <span className="kicker">{environment === 'development' ? 'Development checkout' : environment === 'staging' ? 'Staging checkout' : 'Checkout'}</span>
+      <h1>How should we get it to you?</h1>
+      {testing && <p>Use fictional contact and address details.</p>}
+      {!placementAllowed && <p role="status" className="error-box">{orderingUnavailable(environment)}</p>}
       <div className="steps"><span className="active">1 Details</span><i /><span>2 Payment</span><i /><span>3 Done</span></div>
     </div>
     <div className="checkout-layout">
@@ -141,7 +146,7 @@ export default function ConnectedCheckoutPage() {
           {issue && <p role="alert" className="error-box">{issue}</p>}
           {!bagReady && <p role="status">{reviewError ? 'Could not check this bag.' : 'Review your bag and available quantities before checkout.'}</p>}
           {reviewError && <Button onClick={retryBag}>Check availability</Button>}
-          <Button type="submit" form="connected-checkout" className="full" disabled={!bagReady || bagBusy || (method === 'delivery' && !picked)}>
+          <Button type="submit" form="connected-checkout" className="full" disabled={!placementAllowed || !bagReady || bagBusy || (method === 'delivery' && !picked)}>
             Continue to payment <ArrowRight size={16} />
           </Button>
         </section>

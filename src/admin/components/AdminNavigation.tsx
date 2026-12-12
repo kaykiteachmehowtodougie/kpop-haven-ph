@@ -14,7 +14,7 @@ export default function AdminNavigation({ onNavigate }: { onNavigate: () => void
   const workspaceRole = administrator ? 'Administrator' : 'Store staff'
   const navigate = useNavigate()
   const [signOutError, setSignOutError] = useState(false)
-  const items = adminNavigation.filter((item) => role === 'admin' || !item.adminOnly)
+  const items = adminNavigation.filter((item) => administrator || (!item.adminOnly && (demo || item.path !== 'customers')))
   return <>
     <Link to="/admin" className="brand" onClick={onNavigate}>
       <span className="brand-mark" aria-hidden="true">K</span><span>K-POP HAVEN <small>PH</small></span>

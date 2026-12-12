@@ -2,10 +2,11 @@ import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { authContext, type AccountAccess, type AuthState } from './auth-context'
 import type { AccessRole } from './auth-rules'
-import { appMode, supabase } from './supabase'
+import { appMode, configuredEnvironment, supabase } from './supabase'
 
 const accessRoles: AccessRole[] = ['customer', 'staff', 'admin', 'restricted', 'unverified']
-const recoveryKey = 'kph-dev-password-recovery-user'
+const recoveryKey = configuredEnvironment === 'development' ? 'kph-dev-password-recovery-user'
+  : `kph-${configuredEnvironment ?? 'local'}-password-recovery-user`
 
 type AccessResult = { access: AccountAccess | null; retryable?: boolean }
 type VerifiedAccess = { sessionKey: string; access: AccountAccess }

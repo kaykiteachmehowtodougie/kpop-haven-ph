@@ -1,9 +1,47 @@
-export const developmentOrigin = 'http://localhost:5173'
+export type AppEnvironment = 'development' | 'staging' | 'production'
+export const authCallbackPath = '/auth/callback'
+type PublicConfiguration = { url?: string; approvedUrl?: string; key?: string; environment?: string; callback?: string }
+export type BackendConfiguration = { mode: 'demo' | 'unavailable' } | {
+  mode: 'connected'; url: string; key: string; environment: AppEnvironment; callback: string
+}
 
-export function backendMode(url = '', key = '', approvedUrl = '') {
-  if (!url && !key) return 'demo'
-  if (approvedUrl !== '' && url === approvedUrl && /^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) return 'connected'
-  return 'unavailable'
+const publishableKey = /^sb_publishable_[A-Za-z0-9_-]+$/
+
+export function assertPublicBuildEnvironment(values: Record<string, string>) {
+  for (const [name, value] of Object.entries(values)) {
+    if (!name.startsWith('VITE_') || !value.trim()) continue
+    if (/(?:PASSWORD|SERVICE_ROLE|SECRET|PRIVATE_KEY|TOKEN)(?:_|$)/i.test(name)
+      || /\bsb_secret_|-----BEGIN [A-Z ]*PRIVATE KEY-----|\bpostgres(?:ql)?:\/\/|\beyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|https?:\/\/[^\s/]+@/i.test(value)
+      || (name === 'VITE_SUPABASE_PUBLISHABLE_KEY' && !publishableKey.test(value.trim()))) {
+      throw new Error('Unsafe public build setting: ' + name)
+    }
+  }
+}
+
+function parseUrl(value: string) {
+  try { return new URL(value) } catch { return null }
+}
+
+function isLoopback(url: URL) {
+  return ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+}
+
+export function resolveBackendConfiguration(input: PublicConfiguration, browserOrigin: string): BackendConfiguration {
+  const { url = '', approvedUrl = '', key = '', environment = '', callback = '' } = input
+  const browser = parseUrl(browserOrigin)
+  const local = Boolean(browser && isLoopback(browser))
+  if (!url && !approvedUrl && !key && !environment && !callback) return { mode: local ? 'demo' : 'unavailable' }
+  if (environment !== 'development' && environment !== 'staging' && environment !== 'production') return { mode: 'unavailable' }
+  const endpoint = parseUrl(url)
+  const hosted = endpoint?.protocol === 'https:' && /^[a-z0-9]+\.supabase\.co$/.test(endpoint.hostname) && !endpoint.port
+  const localEndpoint = Boolean(endpoint && isLoopback(endpoint) && local && environment !== 'production' && endpoint.protocol === 'http:')
+  const approvedBrowser = browser && browser.origin === browserOrigin && (browser.protocol === 'https:' || (local && browser.protocol === 'http:'))
+    && (environment !== 'production' || !local)
+  if (!endpoint || url !== endpoint.origin || url !== approvedUrl || (!hosted && !localEndpoint)
+    || !approvedBrowser || callback !== browserOrigin + authCallbackPath || !publishableKey.test(key)) {
+    return { mode: 'unavailable' }
+  }
+  return { mode: 'connected', url, key, environment, callback }
 }
 
 export function validEmail(value: string) {
@@ -29,7 +67,7 @@ const workspaceReturns = new Set([
 export function safeReturn(value: string | null, workspace = false) {
   const allowed = workspace ? workspaceReturns : customerReturns
   const fallback = workspace ? '/admin' : '/account'
-  if (!value || !value.startsWith('/') || value.startsWith('//') || /[\\\s]/.test(value)) return fallback
+  if (!value || !value.startsWith('/') || value.startsWith('//') || /[\\\s#]/.test(value)) return fallback
 
   const [path, query] = value.split('?')
   return allowed.has(path) ? path + (query && !query.includes('#') ? '?' + query : '') : fallback
