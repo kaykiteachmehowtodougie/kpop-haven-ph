@@ -1,0 +1,21 @@
+* { box-sizing: border-box; }
+body { margin: 0; }
+button { font: inherit; }
+a { color: inherit; }
+h1, h2, p { margin: 0; }
+:focus-visible { outline: 3px solid var(--accent, #7153d8); outline-offset: 3px; }
+.skip-link { position: fixed; top: 8px; left: 8px; z-index: 100; padding: 12px; background: #fff; transform: translateY(-160%); }
+.skip-link:focus { transform: none; }
+.route-message { max-width: 42rem; margin: 3rem auto; padding: 0 1.5rem; font: 1rem/1.5 system-ui, sans-serif; }
+.route-message p { margin: .5rem 0 1rem; }
+.route-message button { padding: .5rem 1rem; }
+
+.placeholder h1 { margin-bottom: var(--heading-gap); }
+.placeholder-card { padding: var(--panel-padding); border: 1px solid var(--line); border-radius: var(--panel-radius); background: var(--paper); box-shadow: var(--panel-shadow); }
+.placeholder-card strong { color: var(--accent-ink); font-weight: 700; }
+.placeholder-card p { margin: 8px 0 0; color: var(--muted); line-height: 1.6; }
+.placeholder-card .button { margin-top: 16px; }
+.placeholder-card p a { color: var(--accent-ink); }
+
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--button-height); padding: 0 var(--button-padding); border-radius: var(--button-radius); background: var(--accent); color: #fff; font-weight: 700; text-decoration: none; }
+.button:hover { background: var(--accent-ink); }

@@ -1,0 +1,58 @@
+import { Menu, Search, ShoppingBag, User, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { categories } from '../../features/catalog/categories'
+import { shopPath } from '../../utils/shopPath'
+import { useStorefront } from '../StorefrontContext'
+import Button from './Button'
+import Logo from './Logo'
+
+export default function StorefrontHeader() {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [params] = useSearchParams()
+  const [query, setQuery] = useState(params.get('q') ?? '')
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLElement>(null)
+  const { count } = useStorefront()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (menuOpen) menu.current?.querySelector('a')?.focus()
+  }, [menuOpen])
+
+  return (
+    <header className="header" onKeyDown={(event) => {
+      if (event.key === 'Escape' && menuOpen) {
+        setMenuOpen(false)
+        menuButton.current?.focus()
+      }
+    }}>
+      <div className="header-inner">
+        <Logo />
+        <nav id="store-navigation" ref={menu} aria-label="Shop" className={menuOpen ? 'open' : ''}>
+          <Link to="/shop">New &amp; trending</Link>
+          {categories.slice(0, 3).map(({ name, key }) => <Link key={key} to={shopPath(key)}>{name}</Link>)}
+          <Link className="mobile-nav-extra" to="/track-order">Track order</Link>
+        </nav>
+        <form className="header-search" onSubmit={(event) => {
+          event.preventDefault()
+          const search = query.trim()
+          navigate(search ? '/shop?' + new URLSearchParams({ q: search }) : '/shop')
+        }}>
+          <Search size={17} aria-hidden="true" />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search the shop" placeholder="Search your bias..." />
+        </form>
+        <div className="header-actions">
+          <Link className="btn btn-icon" to="/login" aria-label="Customer login"><User size={17} aria-hidden="true" /></Link>
+          <Link className="btn btn-icon cart-button" to="/cart" aria-label={'Shopping bag, ' + count + ' items'}>
+            <ShoppingBag size={17} aria-hidden="true" />
+            {count > 0 && <span>{count}</span>}
+          </Link>
+          <Button ref={menuButton} variant="icon" icon={menuOpen ? X : Menu} className="menu-button" aria-controls="store-navigation"
+            aria-expanded={menuOpen} aria-label={menuOpen ? 'Close shop menu' : 'Open shop menu'}
+            onClick={() => setMenuOpen(!menuOpen)} />
+        </div>
+      </div>
+    </header>
+  )
+}
