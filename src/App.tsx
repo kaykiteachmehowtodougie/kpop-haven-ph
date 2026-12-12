@@ -1,8 +1,10 @@
 ﻿import { Component, lazy, Suspense, type ReactNode } from 'react'
 import { Route, Routes } from 'react-router'
+import { internalDemoBuild } from './services/supabase'
 
 const StorefrontRoutes = lazy(() => import('./storefront/StorefrontRoutes'))
 const AdminRoutes = lazy(() => import('./admin/AdminRoutes'))
+const InternalDemoRoutes = lazy(() => import('./internal-demo/InternalDemoRoutes'))
 
 class RouteBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
@@ -27,6 +29,7 @@ class RouteBoundary extends Component<{ children: ReactNode }, { failed: boolean
 }
 
 export default function App() {
+  if (internalDemoBuild) return <RouteBoundary><InternalDemoRoutes /></RouteBoundary>
   return <Routes>
     <Route path="admin/*" element={<RouteBoundary key="workspace"><AdminRoutes /></RouteBoundary>} />
     <Route path="*" element={<RouteBoundary key="storefront"><StorefrontRoutes /></RouteBoundary>} />

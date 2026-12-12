@@ -27,3 +27,6 @@ References/
 *.dpapi
 *storage-state*.json
 *credentials*.json
+
+# Local Vercel project linkage
+.vercel/

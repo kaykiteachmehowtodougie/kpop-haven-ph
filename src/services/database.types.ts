@@ -1460,6 +1460,12 @@ export type Database = {
           "Args": Record<never, never>
           "Returns": string
         }
+        "internal_demo_access_token_hook": {
+          "Args": {
+            "event": Json
+          }
+          "Returns": Json
+        }
         "lease_notification_jobs": {
           "Args": {
             "p_channel": string
@@ -1593,6 +1599,44 @@ export type Database = {
             "p_limit"?: number
           }
           "Returns": Json
+        }
+        "read_internal_demo_access": {
+          "Args": Record<never, never>
+          "Returns": Json
+        }
+        "read_internal_demo_catalog": {
+          "Args": Record<never, never>
+          "Returns": Array<{
+            "product_id": string | null
+            "slug": string | null
+            "name": string | null
+            "category": string | null
+            "artist": string | null
+            "description": string | null
+            "badge": string | null
+            "featured": boolean | null
+            "display_only": boolean | null
+            "variant_id": string | null
+            "label": string | null
+            "price_centavos": number | null
+            "compare_at_centavos": number | null
+            "is_default": boolean | null
+            "in_stock": boolean | null
+            "images": Json | null
+            "sku": string | null
+          }>
+        }
+        "read_internal_demo_orders": {
+          "Args": {
+            "p_workspace"?: boolean
+          }
+          "Returns": Array<{
+            "reference": string | null
+            "branch": string | null
+            "fulfillment": string | null
+            "payment": string | null
+            "total_centavos": number | null
+          }>
         }
         "read_inventory_history": {
           "Args": {

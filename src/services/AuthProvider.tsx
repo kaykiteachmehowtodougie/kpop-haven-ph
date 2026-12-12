@@ -2,7 +2,7 @@ import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { authContext, type AccountAccess, type AuthState } from './auth-context'
 import type { AccessRole } from './auth-rules'
-import { appMode, configuredEnvironment, supabase } from './supabase'
+import { appMode, configuredEnvironment, internalDemoBuild, supabase } from './supabase'
 
 const accessRoles: AccessRole[] = ['customer', 'staff', 'admin', 'restricted', 'unverified']
 const recoveryKey = configuredEnvironment === 'development' ? 'kph-dev-password-recovery-user'
@@ -78,6 +78,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false
 
     async function loadAccess(): Promise<AccessResult> {
+      if (internalDemoBuild) {
+        const { data, error, status } = await client!.rpc('read_internal_demo_access')
+        const role = data && typeof data === 'object' && !Array.isArray(data) ? data.role : null
+        return !error && (role === 'admin' || role === 'customer')
+          ? { access: { role, customerId: null, branchCodes: [] } }
+          : { access: null, retryable: status === 0 || status === 429 || status >= 500 }
+      }
       const { data, error, status } = await client!.rpc('read_account_access').single()
       if (error || !data || !accessRoles.includes(data.access_role as AccessRole)) {
         return { access: null, retryable: status === 0 || status === 429 || status >= 500 }

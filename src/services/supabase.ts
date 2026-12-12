@@ -29,11 +29,16 @@ const configuration = resolveBackendConfiguration({
 }, window.location.origin)
 
 export const configuredEnvironment = configuration.mode === 'connected' ? configuration.environment : undefined
+export const internalDemoBuild = import.meta.env.VITE_INTERNAL_DEMO === 'true'
 export let appMode: BackendConfiguration['mode'] = configuration.mode
 export let supabase: SupabaseClient<ClientDatabase> | null = null
 
 export async function initializeBackend() {
   if (configuration.mode !== 'connected') return
+  if (internalDemoBuild && configuration.environment !== 'development') {
+    appMode = 'unavailable'
+    return
+  }
   try {
     // Check the project's own environment before creating a client or sending any session credentials.
     const response = await fetch(configuration.url + '/rest/v1/rpc/read_application_environment', {
