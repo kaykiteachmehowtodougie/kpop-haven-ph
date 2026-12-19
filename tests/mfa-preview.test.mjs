@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createBranchPreview, previewActor, previewAdminId, previewManagerId, previewStaffId, readBranchWork } from '../src/admin/branch-preview/preview.ts'
-import { applyMfaCommand, canEnterPreview, createMfaPreview, expirePreviewSession, factorStatus, fixtureCode, previewSessionDuration, refreshPreviewScope,
+import { applyAccountCommand, applyMfaCommand, canEnterPreview, createMfaPreview, expirePreviewSession, factorStatus, fixtureCode, previewSessionDuration, refreshPreviewScope,
   requiresPreviewMfa, startPreviewSession } from '../src/admin/mfa-preview/state.ts'
 
 const at = 1800000000000
@@ -13,6 +13,19 @@ const command = (session, action, now = at) => applyMfaCommand(session, roster, 
 const started = session => command(session, { type: 'start' }).state
 const verify = (session, code = fixtureCode) => command(session, { type: 'verify', code })
 const administratorSession = () => startPreviewSession(createMfaPreview(), admin, at)
+
+test('Administrator verification expires with the session and never carries into a new login', () => {
+  const verified = verify(started(administratorSession())).state
+  assert.equal(canEnterPreview(verified, admin), true)
+  for (const closed of [
+    expirePreviewSession(verified, at + previewSessionDuration),
+    applyAccountCommand(verified, roster, { type: 'sign-out-all' }, at).state,
+  ]) {
+    assert.equal(canEnterPreview(closed, admin), false)
+    const fresh = startPreviewSession(closed, admin, at + previewSessionDuration + 1)
+    assert.equal(canEnterPreview(fresh, admin), false)
+  }
+})
 
 test('fresh workspaces are signed out and the explicit fixture session has an absolute expiry', () => {
   const base = createMfaPreview()

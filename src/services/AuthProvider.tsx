@@ -1,10 +1,9 @@
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { authContext, type AccountAccess, type AuthState } from './auth-context'
-import type { AccessRole } from './auth-rules'
+import { accountRole } from './auth-rules'
 import { appMode, configuredEnvironment, internalDemoBuild, supabase } from './supabase'
 
-const accessRoles: AccessRole[] = ['customer', 'staff', 'admin', 'restricted', 'unverified']
 const recoveryKey = configuredEnvironment === 'development' ? 'kph-dev-password-recovery-user'
   : `kph-${configuredEnvironment ?? 'local'}-password-recovery-user`
 
@@ -86,19 +85,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           : { access: null, retryable: status === 0 || status === 429 || status >= 500 }
       }
       const { data, error, status } = await client!.rpc('read_account_access').single()
-      if (error || !data || !accessRoles.includes(data.access_role as AccessRole)) {
+      if (error || !data) {
         return { access: null, retryable: status === 0 || status === 429 || status >= 500 }
       }
-
+      const role = accountRole(data.access_role, data.branch_codes)
+      if (!role) return { access: null }
+      if (role !== 'customer') {
+        const branchCodes = role === 'admin' || role === 'staff' ? data.branch_codes ?? [] : []
+        return { access: { role, customerId: null, branchCodes } }
+      }
       let customerId = data.customer_id
-      if (data.access_role === 'customer' && !customerId) {
+      if (customerId === null) {
+        if (cancelled) return { access: null }
         const initialized = await client!.rpc('initialize_customer_account')
-        if (initialized.error || !initialized.data) return { access: null }
+        if (initialized.error) return { access: null }
         customerId = initialized.data
       }
-      return {
-        access: { role: data.access_role as AccessRole, customerId, branchCodes: data.branch_codes ?? [] },
-      }
+      if (typeof customerId !== 'string' || !customerId.trim()) return { access: null }
+      return { access: { role, customerId, branchCodes: [] } }
     }
 
     function finish({ access, retryable }: AccessResult) {
