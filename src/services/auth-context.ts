@@ -15,6 +15,7 @@ export type AuthState = {
   session: Session | null
   access: AccountAccess | null
   previousAccess: AccountAccess | null
+  adminStep?: 'challenge' | 'enroll'
   recovery: boolean
   signOut: () => Promise<boolean>
   refreshAccess: () => void

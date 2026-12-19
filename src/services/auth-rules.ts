@@ -1,6 +1,6 @@
 export type AppEnvironment = 'development' | 'staging' | 'production'
 export const authCallbackPath = '/auth/callback'
-type PublicConfiguration = { url?: string; approvedUrl?: string; key?: string; environment?: string; callback?: string }
+type PublicConfiguration = { url?: string; approvedUrl?: string; key?: string; environment?: string; callback?: string; internalDemo?: boolean }
 export type BackendConfiguration = { mode: 'demo' | 'unavailable' } | {
   mode: 'connected'; url: string; key: string; environment: AppEnvironment; callback: string
 }
@@ -30,6 +30,7 @@ export function resolveBackendConfiguration(input: PublicConfiguration, browserO
   const { url = '', approvedUrl = '', key = '', environment = '', callback = '' } = input
   const browser = parseUrl(browserOrigin)
   const local = Boolean(browser && isLoopback(browser))
+  if (input.internalDemo && environment !== 'development') return { mode: 'unavailable' }
   if (!url && !approvedUrl && !key && !environment && !callback) return { mode: local ? 'demo' : 'unavailable' }
   if (environment !== 'development' && environment !== 'staging' && environment !== 'production') return { mode: 'unavailable' }
   const endpoint = parseUrl(url)
@@ -74,6 +75,17 @@ export function safeReturn(value: string | null, workspace = false) {
 }
 
 export type AccessRole = 'customer' | 'staff' | 'admin' | 'restricted' | 'unverified'
+const branchCodes = new Set(['bacolod', 'talisay', 'silay'])
+
+// The standard RPC is authoritative. Only an explicit customer with a null
+// linkage may trigger initialization. Never infer a role from Auth metadata.
+export function accountRole(role: unknown, branches: unknown): AccessRole | null {
+  if (role === 'restricted' || role === 'unverified' || role === 'customer') return role
+  if (role !== 'staff' && role !== 'admin') return null
+  if (!Array.isArray(branches) || !branches.every(code => branchCodes.has(code))) return null
+  return role === 'staff' && !branches.length ? 'restricted' : role
+}
+
 export function canEnter(role: AccessRole, workspace: boolean) {
   return workspace ? role === 'admin' || role === 'staff' : role === 'customer'
 }

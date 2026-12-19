@@ -35,8 +35,18 @@ const people = {
   staff: { id: 'de100000-0000-4000-8000-000000000004', role: 'staff', branches: ['bacolod'] },
   disabled: { id: 'de100000-0000-4000-8000-000000000005', role: 'restricted' },
   pending: { id: 'de100000-0000-4000-8000-000000000006', role: 'unverified' },
+  unassigned: { id: 'de100000-0000-4000-8000-000000000007', role: 'staff', branches: [] },
+  manager: { id: 'de100000-0000-4000-8000-000000000008', role: 'manager', branches: ['silay'] },
+  denied: { id: 'de100000-0000-4000-8000-000000000009', role: 'admin' },
+  unlinked: { id: 'de100000-0000-4000-8000-000000000011', role: 'customer' },
+  unverified: { id: 'de100000-0000-4000-8000-000000000012', role: 'unverified' },
+  missingassurance: { id: 'de100000-0000-4000-8000-000000000014', role: 'admin' },
+  weak: { id: 'de100000-0000-4000-8000-000000000015', role: 'admin' },
+  malformed: { id: 'de100000-0000-4000-8000-000000000013', role: 'customer' },
 }
 const visits = []
+const initializedCustomers = []
+let linkedA = false
 const savedAddresses = new Map()
 const customerBags = new Map()
 const checkoutOrders = new Map()
@@ -270,11 +280,15 @@ function user(key, confirmed = true) {
   }
 }
 
-function signedIn(key) {
+let enrolling = false
+const verifiedTokens = new Set()
+const totp = { id: 'de100000-0000-4000-8000-000000000088', factor_type: 'totp', status: 'verified' }
+function signedIn(key, verified = false) {
   const row = user(key)
   const expires = Math.floor(Date.now() / 1000) + 3600
   const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url')
-  const token = encode({ alg: 'HS256' }) + '.' + encode({ sub: row.id, exp: expires }) + '.mock'
+  const token = encode({ alg: 'HS256' }) + '.' + encode({ sub: row.id, exp: expires, aal: verified ? 'aal2' : 'aal1' }) + '.mock'
+  if (verified) verifiedTokens.add(token)
   activeTokens.set(token, key)
   return { user: row, access_token: token, refresh_token: 'mock-refresh-' + key, token_type: 'bearer', expires_in: 3600, expires_at: expires }
 }
@@ -295,6 +309,32 @@ function mock(request) {
   visits.push(request.method + ' ' + path)
   if (path.endsWith('/read_application_environment')) return [200, applicationEnvironment]
 
+  if (path.endsWith('/read_admin_assurance')) {
+    if (key === 'missingassurance') return [403, { message: 'Unavailable' }]
+    if (key === 'weak') return [200, 'verified']
+    assert.equal(key, 'admin')
+    if (enrolling) return [200, 'enroll']
+    return [200, verifiedTokens.has(headers.authorization.slice(7)) ? 'verified' : 'challenge']
+  }
+  if ((key === 'admin' || key === 'weak') && path === '/auth/v1/user' && request.method === 'GET') {
+    return [200, { ...user(key), factors: enrolling ? [] : [totp] }]
+  }
+  if (path === '/auth/v1/factors') {
+    assert.equal(key, 'admin')
+    assert.equal(enrolling, true)
+    assert.equal(fields.factor_type, 'totp')
+    return [200, { id: totp.id, type: 'totp', totp: { qr_code: '<svg xmlns="http://www.w3.org/2000/svg"/>' } }]
+  }
+  if (path === '/auth/v1/factors/' + totp.id + '/challenge') {
+    assert.equal(key, 'admin')
+    return [200, { id: 'de100000-0000-4000-8000-000000000089', type: 'totp' }]
+  }
+  if (path === '/auth/v1/factors/' + totp.id + '/verify') {
+    assert.equal(key, 'admin')
+    assert.equal(fields.challenge_id, 'de100000-0000-4000-8000-000000000089')
+    if (fields.code === '345678') enrolling = false
+    return fields.code === '345678' ? [200, signedIn(key, true)] : [400, { message: 'Invalid code' }]
+  }
   if (path === '/auth/v1/settings') return [200, { mailer_autoconfirm: false, disable_signup: false, external: { email: true } }]
   if (path === '/auth/v1/signup') {
     assert.ok(fields.code_challenge)
@@ -402,11 +442,20 @@ function mock(request) {
   if (catalog) return catalog
   if (!person) return [401, { code: '42501', message: 'Signed-in fixture required' }]
   if (path.endsWith('/read_account_access')) {
+    if (key === 'denied') return [403, { code: '42501', message: 'Account access denied' }]
+    if (key === 'malformed') return [200, { access_role: 'customer', branch_codes: [] }]
     if (failAccessOnce) {
       failAccessOnce = false
       return [503, { message: 'Fixture role connection failed' }]
     }
-    return [200, { access_role: person.role, customer_id: person.role === 'customer' ? person.id : null, branch_codes: person.branches ?? [] }]
+    const linked = person.role === 'customer' && key !== 'unlinked' && (key !== 'a' || linkedA)
+    return [200, { access_role: person.role, customer_id: linked ? person.id : null, branch_codes: person.branches ?? [] }]
+  }
+  if (path.endsWith('/initialize_customer_account')) {
+    initializedCustomers.push(key)
+    if (key !== 'a') return [403, { code: '42501', message: 'Account initialization denied' }]
+    linkedA = true
+    return [200, person.id]
   }
   const bag = customerBags.get(key) ?? { revision: 0, lines: [] }
   if (path.endsWith('/read_checkout_bag')) {
@@ -710,6 +759,8 @@ try {
   await mkdir(screenshots, { recursive: true })
   await viewport(1440)
   applicationEnvironment = 'staging'
+  await open('/admin/login')
+  await expect('document.querySelector(".login-submit")?.disabled && !document.querySelector(".workspace-role-card")')
   await open('/account/profile')
   await text('Sign-in unavailable')
   assert.ok(!visits.some((request) => /\/auth\/v1\/|read_storefront_catalog|read_account_access/.test(request)),
@@ -754,8 +805,11 @@ try {
   await button('Create account')
   await text('verify your email before signing in')
   await expect('location.pathname === "/register"')
+  assert.deepEqual(initializedCustomers, [], 'Registration and pending verification cannot initialize a customer')
   await open('/auth/callback?code=browser-signup-code' + (signupFlow ? '&sb_flow_id=' + signupFlow : ''))
   await route('/account')
+  await text('Sign out')
+  assert.deepEqual(initializedCustomers, ['a'], 'Verified customer is linked after callback')
   await button('Sign out')
   await route('/login')
 
@@ -953,6 +1007,32 @@ try {
   await screenshot('workspace-login-desktop')
   await viewport(390)
   await screenshot('workspace-login-mobile')
+  for (const key of ['denied', 'manager', 'unassigned', 'unverified', 'unlinked', 'malformed', 'missingassurance', 'weak']) {
+    const before = visits.length
+    await login(key)
+    await text(['unassigned', 'unverified'].includes(key)
+      ? 'This account does not have workspace access' : 'The workspace connection or access could not be verified')
+    await open('/admin/inventory')
+    await text(['unassigned', 'unverified'].includes(key) ? 'Access unavailable' : 'Sign-in unavailable')
+    await expect('!document.querySelector(".app-shell, .workspace-role-card, .security-preview")')
+    if (key === 'unverified' || key === 'unlinked' || key === 'malformed') {
+      await open('/account/profile')
+      await text(key === 'unverified' ? 'Verify your email address before continuing' : 'Sign-in unavailable')
+      await expect('!document.querySelector("input[autocomplete=name], .auth-fixture-confirm")')
+      await open('/admin/inventory')
+      await text(key === 'unverified' ? 'Access unavailable' : 'Sign-in unavailable')
+    }
+    const requests = visits.slice(before)
+    assert.ok(requests.some(path => path.endsWith('/read_account_access')), key)
+    assert.ok(!requests.some(path => /read_internal_demo|read_catalog_workspace|read_inventory_history/.test(path)), key)
+    assert.equal(requests.some(path => path.endsWith('/initialize_customer_account')), key === 'unlinked', key)
+    await button('Sign out')
+    await route('/admin/login')
+    await open('/admin/orders')
+    await route('/admin/login')
+  }
+  assert.deepEqual(initializedCustomers.filter(key => key !== 'unlinked'), ['a'], 'Linked and denied identities were not initialized again')
+  console.log('Standard lookup denial, unsupported roles, missing Staff scope and customer initialization boundaries passed.')
   await login('disabled')
   await text('This account does not have workspace access')
   assert.equal(visits.filter((request) => request.endsWith('/read_catalog_workspace')).length, catalogBeforeWorkspace,
@@ -1048,7 +1128,35 @@ try {
   await button('Sign out')
   await route('/admin/login')
   await login('admin')
+  await text('Verify your sign-in')
+  await open('/admin/inventory')
+  await text('Verify your sign-in')
+  await expect('!document.querySelector(".app-shell, .workspace-role-card")')
+  await field('input[name=code]', '111111')
+  await button('Verify code')
+  await text('Verification failed')
+  await expect('!document.querySelector(".app-shell")')
+  await button('Sign out')
+  await text('Welcome back')
+  enrolling = true
+  await login('admin')
+  await text('Set up your authenticator')
+  await button('Create QR code')
+  await expect('!!document.querySelector("img[alt*=authenticator]")')
+  await expect('!document.querySelector(".app-shell")')
+  await field('input[name=code]', '345678')
+  await button('Verify code')
+  await route('/admin/inventory')
+  await button('Open admin menu')
+  await button('Sign out')
+  await route('/admin/login')
+  await open('/admin/login')
+  await login('admin')
+  await text('Verify your sign-in')
+  await field('input[name=code]', '345678')
+  await button('Verify code')
   await route('/admin')
+  console.log('Enrollment, TOTP rejection, logout, protected navigation and verified sign-in passed.')
   failDirectoryOnce = true
   await open('/admin/customers')
   await text('Could not load the customer directory')
@@ -1295,13 +1403,22 @@ try {
   await button('Save product')
   await text('Product could not be saved.')
   const completedUploadRequests = visits.filter((url) => url.startsWith('POST /storage/v1/object/catalog-images/')).length
-  await button('Retry save')
+  const beforeRetry = visits.filter(row => row.endsWith('/save_catalog_listing_gallery')).length
+  await evaluate(`(() => {
+    const form = document.querySelector('form[aria-label="Add product"]')
+    const retry = form.querySelector('button[type=submit]')
+    if (retry.textContent.trim() !== 'Retry save') throw new Error('Retry unavailable')
+    retry.click()
+    form.requestSubmit()
+  })()`)
   await text('Product saved.')
+  assert.equal(visits.filter(row => row.endsWith('/save_catalog_listing_gallery')).length, beforeRetry + 1)
   assert.equal(visits.filter((url) => url.startsWith('POST /storage/v1/object/catalog-images/')).length, completedUploadRequests)
   await text('Fictional New Listing')
   await text('Draft')
   await button('Edit Fictional New Listing')
   await field('dialog input[name=name]', 'Fictional Revised Listing')
+  await field('dialog fieldset:nth-of-type(2) label:nth-of-type(3) input', '659.25')
   failAccessOnce = true
   await evaluate('window.dispatchEvent(new Event("focus"))')
   await text('Sign-in unavailable')
@@ -1323,6 +1440,8 @@ try {
   await expect(`!![...document.images].find(img => img.alt === 'album-inclusions' && img.src.includes('/object/sign/catalog-images/'))`)
   await evaluate(`([...document.querySelectorAll('.product-card')].find(row => row.textContent.includes('Fictional Revised Listing'))).querySelector('a').click()`)
   await button('Extra version')
+  await expect(`document.querySelector('.detail-price strong')?.textContent.includes('659.25')`)
+  await expect(`[...document.querySelectorAll('button')].some(b => b.textContent.trim() === 'Buy now' && b.disabled)`)
   await expect(`document.querySelector('.main-image img').alt === 'version-cover'`)
   await button('Show image 2')
   await expect(`document.querySelector('.main-image img').alt === 'version-inclusions'`)
@@ -1353,6 +1472,11 @@ try {
   await expect(`!!(${unpublish}) && (${unpublish}).textContent.trim() === 'Unpublish'`)
   await evaluate(`(${unpublish}).click()`)
   await text('Product unpublished.')
+  await open('/shop')
+  await text('Fictional Chrome Album')
+  await expect('!document.body.innerText.includes("Fictional Revised Listing")')
+  await open('/admin/products')
+  await text('Fictional Revised Listing')
   await button('Archive Fictional Revised Listing')
   await field('input[name=reason]', 'Fictional browser archive')
   await button('Confirm archive')
@@ -1385,6 +1509,8 @@ try {
   })()`)
   await open('/account/profile')
   await route('/login')
+  await expect('!document.querySelector(".auth-fixture-confirm, .workspace-role-card, .app-shell")')
+  assert.ok(!visits.some(path => path.includes('read_internal_demo')), 'No demo fallback during connected authentication')
   await field('input[type=email]', personEmail('b'))
   await button('Forgot password?')
   await text('If the address is eligible')

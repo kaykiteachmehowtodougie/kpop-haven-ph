@@ -7,6 +7,7 @@ import { requestAuthEmail, signInWithPassword } from '../../services/auth-action
 import { safeReturn } from '../../services/auth-rules'
 import { configuredEnvironment } from '../../services/supabase'
 import { useAdmin } from '../context'
+import AdminAuthenticator from './AdminAuthenticator'
 import Icon from '../components/Icon'
 import { previewAdminId, previewStaffId } from '../branch-preview/preview'
 import '../../styles/admin.css'
@@ -54,7 +55,6 @@ function PreviewLogin() {
     <main className="workspace-login-main">
       <header className="workspace-login-header">
         <Link className="login-brand" to="/"><span className="brand-mark" aria-hidden="true">K</span><span>K-POP HAVEN <small>PH</small></span></Link>
-        <span className="workspace-preview-notice">Presentation Preview — Fictional Accounts and Data Only.</span>
       </header>
       <div className="workspace-login-grid">
         <section className="workspace-login-options" aria-labelledby="workspace-login-title">
@@ -116,6 +116,9 @@ function ConnectedWorkspaceLogin() {
   const testLabel = configuredEnvironment === 'development' ? 'Development workspace' : configuredEnvironment === 'staging' ? 'Staging workspace' : ''
 
   if (auth.recovery) return <Navigate to="/auth/callback" replace />
+  if (auth.adminStep && auth.session) {
+    return <AdminAuthenticator key={auth.session.user.id} step={auth.adminStep} />
+  }
   if (auth.access?.role === 'staff' || auth.access?.role === 'admin') {
     return <Navigate to={safeReturn(params.get('next'), true)} replace />
   }
@@ -147,7 +150,7 @@ function ConnectedWorkspaceLogin() {
       <section className="login-form-panel" aria-labelledby="login-title">
         <div className="login-card">
           <p className="eyebrow">K-POP HAVEN PH</p><h2 id="login-title">Welcome back</h2>
-          <p className="login-intro">Use your assigned staff or administrator account.</p>
+          <p className="login-intro">Use your assigned staff or administrator account. Administrators also need an authenticator code.</p>
           <form onSubmit={submit}>
             <div className="preview-credentials">
               <label className="login-field"><span>Email address</span>

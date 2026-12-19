@@ -35,9 +35,9 @@ export function RouteAccess({ workspace = false }: { workspace?: boolean }) {
     return <Outlet />
   }
   if (auth.recovery) return <Navigate to="/auth/callback" replace />
-  if (auth.status === 'signed-out') {
+  if (auth.adminStep || auth.status === 'signed-out') {
     const next = encodeURIComponent(safeReturn(pathname + search, workspace))
-    return <Navigate to={(workspace ? '/admin/login' : '/login') + '?next=' + next} replace />
+    return <Navigate to={(workspace || auth.adminStep ? '/admin/login' : '/login') + '?next=' + next} replace />
   }
   const permitted = auth.status === 'ready' && auth.access && canEnter(auth.access.role, workspace)
   const rechecking = auth.status === 'loading' || auth.status === 'unavailable'

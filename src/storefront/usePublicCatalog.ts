@@ -1,3 +1,4 @@
+import { watchCatalogChanges } from '../services/catalog-changes'
 import { useEffect, useState } from 'react'
 import { products as demoProducts, type Product } from '../features/catalog/products'
 import { readPublicCatalog } from '../services/public-catalog'
@@ -18,6 +19,7 @@ export function usePublicCatalog() {
   useEffect(() => {
     if (appMode !== 'connected') return
     let active: AbortController | undefined
+    let queued = false
     let lastStart = 0
     function load() {
       if (active) return
@@ -29,13 +31,24 @@ export function usePublicCatalog() {
         () => { if (!controller.signal.aborted) setState((current) => current.catalogStatus === 'ready'
           ? { ...current, catalogStale: true }
           : { products: [], catalogStatus: 'error', catalogStale: false }) },
-      ).finally(() => { active = undefined })
+      ).finally(() => {
+        active = undefined
+        if (queued && !controller.signal.aborted) {
+          queued = false
+          load()
+        }
+      })
     }
     const onFocus = () => { if (Date.now() - lastStart >= focusRefreshMs) load() }
     load()
+    const stopWatching = watchCatalogChanges(() => {
+      if (active) queued = true
+      else load()
+    })
     const interval = window.setInterval(load, refreshMs)
     window.addEventListener('focus', onFocus)
     return () => {
+      stopWatching()
       active?.abort()
       window.clearInterval(interval)
       window.removeEventListener('focus', onFocus)

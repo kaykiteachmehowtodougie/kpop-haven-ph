@@ -30,6 +30,7 @@ export default function ConnectedProductForm({ product, close, saved, onBusyChan
   const [defaultId, setDefaultId] = useState(() => product?.variants.find((item) => item.isDefault)?.id ?? variants[0].id)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const saving = useRef(false)
   const staged = useRef(new Set<string>())
   const uploaded = useRef(new Set<string>())
 
@@ -48,7 +49,7 @@ export default function ConnectedProductForm({ product, close, saved, onBusyChan
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy || !catalog) return
+    if (saving.current || busy || !catalog) return
     const form = new FormData(event.currentTarget)
     const field = (key: string) => String(form.get(key) ?? '').trim()
     const entries = variants.map((variant) => ({
@@ -83,6 +84,7 @@ export default function ConnectedProductForm({ product, close, saved, onBusyChan
     }
     const files = images.flatMap((item) => item.file && gallery.some((entry) => entry.id === item.id)
       ? [{ path: item.asset_path.slice('storage:'.length), file: item.file }] : [])
+    saving.current = true
     setBusy(true)
     onBusyChange(true)
     setError('')
@@ -115,6 +117,7 @@ export default function ConnectedProductForm({ product, close, saved, onBusyChan
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'The product could not be saved.')
     } finally {
+      saving.current = false
       setBusy(false)
       setProgress(undefined)
       onBusyChange(false)

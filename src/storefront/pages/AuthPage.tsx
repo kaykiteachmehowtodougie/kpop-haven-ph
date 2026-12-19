@@ -56,7 +56,7 @@ function DemoAuthPage({ register = false }: { register?: boolean }) {
           <p>Save your cart, use vouchers, track orders, and keep your wishlist close.</p>
         </div>
         <aside>
-          <ShieldCheck /> Presentation Preview — Fictional Accounts and Data Only.
+          <ShieldCheck /> Use fictional account details only.
         </aside>
       </div>
       <form className="auth-form" onSubmit={submit} onChange={() => { setError(''); setNotice('') }}>

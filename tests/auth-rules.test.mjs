@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { assertPublicBuildEnvironment, canEnter, passwordIssue, resolveBackendConfiguration, safeReturn, validEmail } from '../src/services/auth-rules.ts'
+import { accountRole, assertPublicBuildEnvironment, canEnter, passwordIssue, resolveBackendConfiguration, safeReturn, validEmail } from '../src/services/auth-rules.ts'
 
 const local = 'http://localhost:5177'
 // URL syntax fixture only. These values are never used for a network request.
@@ -69,4 +69,33 @@ test('workspace access requires a resolved staff or administrator role', () => {
   assert.ok(!canEnter('customer', true))
   assert.ok(!canEnter('restricted', true))
   assert.ok(!canEnter('unverified', false))
+})
+
+test('an internal demo request never degrades to ordinary offline login', () => {
+  assert.equal(resolveBackendConfiguration({ internalDemo: true }, local).mode, 'unavailable')
+  assert.equal(resolveBackendConfiguration({ ...configuration(), internalDemo: true }, local).mode, 'connected')
+  assert.equal(resolveBackendConfiguration({ ...configuration(local, 'staging'), internalDemo: true }, local).mode, 'unavailable')
+  for (const name of Object.keys(configuration())) {
+    assert.equal(resolveBackendConfiguration({ [name]: configuration()[name] }, local).mode, 'unavailable')
+  }
+})
+
+test('only assigned Staff may enter the connected workspace', () => {
+  for (const scope of [null, undefined, [], 'bacolod', [''], [null], ['silay', 'unknown']]) {
+    assert.equal(canEnter(accountRole('staff', scope), true), false)
+  }
+  for (const scope of [['bacolod'], ['silay'], ['talisay'], ['bacolod', 'silay']]) {
+    assert.equal(accountRole('staff', scope), 'staff')
+  }
+  assert.equal(accountRole('admin', []), 'admin')
+})
+
+test('a known branch cannot elevate a disabled, unverified or unsupported principal', () => {
+  for (const role of ['restricted', 'unverified', 'manager', 'ADMIN', null, undefined]) {
+    const resolved = accountRole(role, ['bacolod'])
+    assert.equal(canEnter(resolved, true), false)
+    assert.equal(canEnter(resolved, false), false)
+  }
+  assert.equal(accountRole('manager', ['silay']), null)
+  assert.equal(canEnter(accountRole('customer', []), true), false)
 })

@@ -1,3 +1,4 @@
+import { announceCatalogChange } from '../../services/catalog-changes'
 import { categories } from '../../features/catalog/categories'
 import { catalogImageBucket, catalogImageUrls } from '../../services/catalog-media'
 import type { Database } from '../../services/database.types'
@@ -112,6 +113,7 @@ export async function saveListing(args: ListingInput) {
   if (error?.code === '23505') throw new Error('A SKU is already used. Each variant needs a unique SKU.')
   if (error?.code === '22023') throw new Error(error.message)
   if (error) throw new Error('Product could not be saved. Check the fields and try again.')
+  announceCatalogChange()
 }
 
 export async function stageCatalogImages(paths: string[]) {
@@ -134,11 +136,13 @@ export async function publishListing(id: string, published: boolean) {
   const { error } = await client().rpc('set_catalog_publication', { p_id: id, p_published: published })
   if (error?.code === '22023') throw new Error(error.message)
   if (error) throw new Error('Publication status could not be changed.')
+  announceCatalogChange()
 }
 
 export async function archiveListing(id: string, reason: string) {
   const { error } = await client().rpc('archive_catalog_product', { p_product: id, p_reason: reason })
   if (error) throw new Error('Product could not be archived.')
+  announceCatalogChange()
 }
 
 export async function adjustInventory(args: CatalogFunctions['adjust_inventory']['Args']) {
@@ -146,6 +150,7 @@ export async function adjustInventory(args: CatalogFunctions['adjust_inventory']
   if (error?.code === '23514') throw new Error('The adjustment exceeds available stock. Reserved units must remain on hand.')
   if (error?.code === '42501') throw new Error('You do not have inventory access for this branch.')
   if (error) throw new Error('Adjustment could not be confirmed. Retry with the same quantity and reason.')
+  announceCatalogChange()
 }
 
 export async function readInventoryHistory(branch: string, variant: string, offset: number, signal: AbortSignal) {

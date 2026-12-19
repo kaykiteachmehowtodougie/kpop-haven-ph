@@ -31,14 +31,6 @@
 
 .workspace-login .login-brand small { color: #57248f; }
 
-.workspace-preview-notice {
-  padding: 8px 14px;
-  border-radius: 10px;
-  background: #e9dbfb;
-  color: #41216a;
-  font-weight: 600;
-}
-
 .workspace-login-grid {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(270px, 1fr);
