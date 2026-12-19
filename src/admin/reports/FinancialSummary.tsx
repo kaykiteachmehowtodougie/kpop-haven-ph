@@ -5,9 +5,11 @@ export function reportDataset(environment: ReportEnvironment) {
   return environment === 'development' ? 'Development data' : 'Production data'
 }
 
-export function ReportEnvironmentNotice({ environment }: { environment: ReportEnvironment }) {
-  if (environment !== 'development') return null
-  return <p className="notice report-environment">Development data · Isolated project with fictional transactions.</p>
+export function ReportEnvironmentNotice({ environment }: { environment: ReportEnvironment | 'staging' }) {
+  if (environment === 'production') return null
+  return <p className="notice report-environment">
+    {environment === 'development' ? 'Development data' : 'Staging data'} · Isolated project with fictional transactions.
+  </p>
 }
 
 export default function FinancialSummary({ totals, customer = false }: { totals: FinancialAmounts; customer?: boolean }) {

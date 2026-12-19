@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { DataTable, Dialog } from '../components/Workspace'
 import { useAdmin } from '../context'
-import type { AdminProduct, Branch } from '../model'
+import type { AdminProduct, Branch, StockRow } from '../model'
 import { adjustInventory, readInventoryHistory, type Movement } from './catalog-api'
 
 const dateTime = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' })
@@ -38,22 +38,23 @@ function History({ branchId, variantId }: { branchId: string; variantId: string 
   </>
 }
 
-export default function ConnectedStockControl({ product, branch }: { product: AdminProduct; branch: Branch }) {
-  const { catalog, stock, refreshCatalog } = useAdmin()
+export default function ConnectedStockControl({ product, branch, balances }: { product: AdminProduct; branch: Branch; balances?: StockRow[] }) {
+  const { catalog, refreshCatalog } = useAdmin()
   const [variantId, setVariant] = useState(product.variants[0]?.id ?? '')
   const [dialog, setDialog] = useState<'adjust' | 'history'>()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const saving = useRef(false)
   const previous = useRef<{ signature: string; key: string } | undefined>(undefined)
   const variant = product.variants.find((item) => item.id === variantId) ?? product.variants[0]
   const branchId = catalog?.branchIds[branch]
   if (!variant || !branchId) return <span className="read-only">Stock unavailable</span>
-  const row = stock.find((item) => item.variantId === variant.id && item.branch === branch)
+  const row = balances?.find((item) => item.variantId === variant.id)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy || !variant || !branchId) return
+    if (saving.current || !variant || !branchId) return
     const fields = new FormData(event.currentTarget)
     const delta = Number(fields.get('delta'))
     const reason = String(fields.get('reason') ?? '').trim()
@@ -63,7 +64,9 @@ export default function ConnectedStockControl({ product, branch }: { product: Ad
     }
     const signature = JSON.stringify([branchId, variant.id, delta, reason])
     if (previous.current?.signature !== signature) previous.current = { signature, key: crypto.randomUUID() }
+    saving.current = true
     setBusy(true)
+    setMessage('')
     setError('')
     try {
       await adjustInventory({
@@ -77,6 +80,7 @@ export default function ConnectedStockControl({ product, branch }: { product: Ad
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Stock adjustment could not be confirmed.')
     } finally {
+      saving.current = false
       setBusy(false)
     }
   }
@@ -85,7 +89,7 @@ export default function ConnectedStockControl({ product, branch }: { product: Ad
     <select aria-label={'Variant for ' + product.name} value={variant.id} onChange={(event) => { setVariant(event.target.value); setMessage('') }}>
       {product.variants.map((item) => <option key={item.id} value={item.id}>{item.label} · {item.sku}</option>)}
     </select>
-    <small>{row?.onHand ?? 0} on hand · {row?.reserved ?? 0} reserved · {row?.quantity ?? 0} available</small>
+    <small>{row ? `${row.onHand ?? '—'} on hand · ${row.reserved ?? '—'} reserved · ${row.quantity} available` : 'No balance recorded for this variant.'}</small>
     <div className="table-actions">
       {!product.archived && <button className="row-action" type="button" onClick={() => { setError(''); setMessage(''); setDialog('adjust') }}>Adjust</button>}
       <button className="row-action" type="button" onClick={() => setDialog('history')}>History</button>

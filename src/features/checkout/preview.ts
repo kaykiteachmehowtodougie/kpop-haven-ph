@@ -19,7 +19,6 @@ export const previewRules = {
   freeShippingFrom: 2500,
   codLimit: 3000,
   voucher: { code: 'HAVEN10', percent: 10, expiredCode: 'OLDERA', expiredOn: 'Jan 31' },
-  pickupBranches: ['Quezon City', 'Makati', 'Cebu City'],
   deliveryEstimate: '3–7 business days',
   pickupEstimate: '1–2 days',
   pickupHoldDays: 3,

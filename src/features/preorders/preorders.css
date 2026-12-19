@@ -1,0 +1,24 @@
+.preorder-workspace details, .preorder-customer details { margin-block: .65rem; }
+.preorder-workspace summary, .preorder-customer summary { cursor: pointer; font-weight: 650; padding-block: .3rem; }
+.preorder-workspace td small, .preorder-customer td small { display: block; white-space: normal; }
+.preorder-workspace .admin-form fieldset label { display: block; }
+.preorder-heading { margin-bottom: 1rem; }
+.preorder-list { display: grid; gap: 1rem; margin-top: 1rem; }
+.preorder-panel { border: 1px solid #ded8e6; border-radius: .75rem; padding: clamp(.85rem, 3vw, 1.4rem); margin-block: 1rem; }
+.preorder-card { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: 1rem; }
+.preorder-card img { width: 100%; max-height: 14rem; object-fit: cover; border-radius: .5rem; }
+.preorder-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-block: .65rem; }
+.preorder-customer .shipment-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .8rem; }
+.preorder-customer .shipment-fields label { display: grid; align-content: start; gap: .25rem; }
+.preorder-customer input:not([type="checkbox"]), .preorder-customer select, .preorder-customer textarea { max-width: 100%; min-width: 0; padding: .45rem; }
+.preorder-customer .table-wrap { overflow: auto; }
+.preorder-customer table { width: 100%; border-collapse: collapse; }
+.preorder-customer :is(td, th) { padding: .5rem; text-align: left; border-bottom: 1px solid #ded8e6; }
+.preorder-customer .row-action { padding: .55rem .8rem; border: 1px solid #6b398b; border-radius: .4rem; margin-top: .65rem; }
+.preorder-customer .shipment-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .6rem; }
+.preorder-customer .shipment-facts dt { font-weight: 650; }
+.preorder-customer .shipment-facts dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .preorder-card { grid-template-columns: minmax(0, 1fr); }
+  .preorder-card img { max-width: 12rem; }
+}

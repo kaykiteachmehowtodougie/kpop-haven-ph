@@ -1,0 +1,15 @@
+.payables-workspace .panel details { margin-block: .55rem; }
+.payables-workspace details > summary { cursor: pointer; }
+.payable-source { display: grid; gap: .35rem; margin-block: .45rem; }
+.payable-source label { display: flex; align-items: center; gap: .4rem; }
+.payable-source input { width: auto; }
+.payable-issues { padding-block: .6rem; color: #843013; }
+.payables-print .table-wrap { margin-block: .7rem; }
+.payables-print td { overflow-wrap: anywhere; }
+@media print {
+  .payables-print .table-wrap { overflow: visible; }
+  .payables-print table { width: 100%; min-width: 0; font-size: 9pt; }
+  .payables-print :is(th, td) { white-space: normal; padding: .2rem; }
+  .payables-print thead { display: table-header-group; }
+  .payables-print tr { break-inside: avoid; }
+}

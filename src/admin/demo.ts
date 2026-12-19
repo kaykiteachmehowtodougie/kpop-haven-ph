@@ -1,6 +1,6 @@
-import { products as storefrontProducts } from '../features/catalog/products'
-import { manilaToday, shiftDay } from './metrics'
-import { branches, type AdminProduct, type Customer, type Order, type OrderLine, type StockRow, type Voucher } from './model'
+import { products as storefrontProducts } from '../features/catalog/products.ts'
+import { manilaToday, shiftDay } from './metrics.ts'
+import { branches, type AdminProduct, type Customer, type Order, type OrderLine, type StockRow, type Voucher } from './model.ts'
 
 const suppliers = ['HYBE Labels', 'JYP Distribution', 'Weverse Supply', 'YG Collectibles', 'JYP Distribution', 'HYBE Labels']
 export const demoProducts: AdminProduct[] = storefrontProducts.map(({

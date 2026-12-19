@@ -11,11 +11,14 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:presentation": "vite build --config vite.presentation.config.mjs",
+    "build:vercel": "tsc --noEmit && vite build --config vite.vercel.config.mjs",
     "preview": "vite preview",
     "lint": "eslint . --max-warnings 0",
-    "test": "node --test tests/storefront.test.mjs tests/admin.test.mjs tests/auth-rules.test.mjs tests/checkout-placement-traffic.test.mjs tests/order-rules.test.mjs tests/development-pickup-worker.test.mjs",
+    "test": "node --test tests/storefront.test.mjs tests/admin.test.mjs tests/auth-rules.test.mjs tests/checkout-placement-traffic.test.mjs tests/order-rules.test.mjs tests/development-pickup-worker.test.mjs tests/support.test.mjs tests/payment-preview.test.mjs tests/wallet-preview.test.mjs tests/reconciliation.test.mjs tests/delivery.test.mjs tests/reservations.test.mjs tests/consolidation.test.mjs tests/delivery-exceptions.test.mjs tests/phase-14-5c-12.test.mjs tests/branch-preview.test.mjs tests/mfa-preview.test.mjs tests/account-security-preview.test.mjs tests/security-authorization-preview.test.mjs tests/suppliers.test.mjs tests/supplier-quotations.test.mjs tests/purchase-orders.test.mjs tests/shipments.test.mjs tests/receiving.test.mjs tests/payables.test.mjs tests/supplier-performance.test.mjs tests/procurement-integration.test.mjs tests/landed-cost.test.mjs tests/preorders.test.mjs tests/consolidated-ledger.test.mjs",
     "test:browser": "node tests/storefront.browser.mjs",
     "test:admin:browser": "node tests/admin.browser.mjs",
+    "test:auth:browser": "node tests/auth.browser.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

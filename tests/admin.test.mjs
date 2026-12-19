@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { demoCsv } from '../src/admin/csv.ts'
-import { chartBuckets, displayStatus, needsAction, orderTotal, periodStart, productStock, rankLines, saleOrders, setStock, shiftDay } from '../src/admin/metrics.ts'
+import { chartBuckets, displayStatus, needsAction, orderTotal, periodStart, productStock, rankLines, saleOrders, setStock, shiftDay, stockByProduct } from '../src/admin/metrics.ts'
 import { averageCollection, inventorySummary, netCollectionBuckets } from '../src/admin/reports/report-calculations.ts'
 import { manilaVoucherInput, parseVoucherForm } from '../src/admin/vouchers/voucher-input.ts'
 
@@ -58,6 +58,12 @@ test('branch stock keys include variant and reject invalid or negative adjustmen
   assert.equal(productStock(rows, 'daydream'), 14)
   for (const invalid of [-1, 1.5, NaN, Infinity]) assert.equal(setStock(rows, a, invalid), rows)
   assert.equal(productStock(setStock(rows, b, 0), 'daydream', 'Silay'), 3)
+  const recordedZero = { ...a, productId: 'sold-out', quantity: 0 }
+  const indexed = stockByProduct([...rows, recordedZero], 'Silay')
+  assert.equal(indexed.get('daydream').total, productStock(rows, 'daydream', 'Silay'))
+  assert.deepEqual(indexed.get('daydream').rows.map(({ variantId }) => variantId), [a.variantId, b.variantId])
+  assert.deepEqual(indexed.get('sold-out'), { total: 0, rows: [recordedZero] })
+  assert.equal(indexed.has('no-balance'), false)
 })
 
 test('provisional reporting uses reference labels and inclusive date and branch filters', () => {

@@ -30,3 +30,7 @@ References/
 
 # Local Vercel project linkage
 .vercel/
+
+# Preview outputs
+dist-vercel/
+dist-presentation/

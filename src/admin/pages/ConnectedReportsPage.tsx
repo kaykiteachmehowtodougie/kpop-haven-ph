@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { orderDate, orderStatus, paymentLabel } from '../../features/orders/orderRules'
+import { readDeadline } from '../../services/read-deadline'
 import { PageHeading } from '../components/Workspace'
 import { useAdmin } from '../context'
 import FinancialSummary, { reportDataset, ReportEnvironmentNotice } from '../reports/FinancialSummary'
@@ -28,10 +29,14 @@ function SalesActivityTable({ range, dataset }: { range: ReportRange; dataset: s
     const rows: ReturnType<typeof eventCells>[] = []
     let before: SalesActivity | undefined
     for (;;) {
-      const page = await readSalesActivity(range, signal, before)
+      const page = await readSalesActivity(range, readDeadline(signal), before)
       rows.push(...page.slice(0, salesPageSize).map(eventCells))
       if (page.length <= salesPageSize) return rows
-      before = page[salesPageSize - 1]
+      const next = page[salesPageSize - 1]
+      if (before && before.id === next.id && before.kind === next.kind && before.occurred_at === next.occurred_at) {
+        throw new Error('Sales activity export did not advance.')
+      }
+      before = next
     }
   }
   if (!report.data) return report.error ? <p role="alert">Sales activity unavailable. <button type="button" onClick={report.retry}>Retry</button></p>
@@ -68,8 +73,8 @@ export default function ConnectedReportsPage({ kind }: { kind: Kind }) {
       : 'Payment activity in Philippine pesos. Date ranges use inclusive Manila days.'} />
     {result && <ReportEnvironmentNotice environment={result.data.environment} />}
     <section className="product-filter-bar panel" aria-label="Report filters">
-      <label><span>From</span><input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
-      <label><span>To</span><input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
+      <label><span>From (Manila)</span><input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
+      <label><span>To (Manila)</span><input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
       <label><span>Branch</span><select value={branch} onChange={(event) => setBranch(event.target.value)}>
         <option value="">All branches</option>
         {availableBranches.map((name) => catalog?.branchIds[name] && <option key={name} value={catalog.branchIds[name]}>{name}</option>)}

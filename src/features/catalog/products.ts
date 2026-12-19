@@ -34,7 +34,7 @@ export const products: Product[] = [
     oldPrice: 1590,
     stock: 12,
     badge: 'Bestseller',
-    image: '/storefront/catalog-placeholder.svg',
+    image: '/storefront/reference-1.jpg',
     description:
       'A dreamy collector edition with photobook, CD, lyric book, photocards, and exclusive folded poster.',
     variants: [{ id: 'blue-noon', label: 'Blue Noon' }, { id: 'white-midnight', label: 'White Midnight' }, { id: 'set-of-2', label: 'Set of 2' }],
@@ -48,7 +48,7 @@ export const products: Product[] = [
     price: 1180,
     stock: 7,
     badge: 'New',
-    image: '/storefront/catalog-placeholder.svg',
+    image: '/storefront/reference-2.jpg',
     description:
       'The latest Stray Kids release, factory sealed and sourced from an official distributor.',
     variants: [{ id: 'skzhop', label: 'SKZHOP' }, { id: 'hiptape', label: 'HIPTAPE' }],
@@ -62,7 +62,7 @@ export const products: Product[] = [
     price: 2890,
     stock: 4,
     badge: 'Low stock',
-    image: '/storefront/catalog-placeholder.svg',
+    image: '/storefront/reference-3.jpg',
     description:
       'Official Bluetooth-enabled lightstick with wrist strap, dust bag, and collectible photo cards.',
     variants: [{ id: 'standard', label: 'Standard' }],
@@ -76,7 +76,7 @@ export const products: Product[] = [
     price: 690,
     stock: 0,
     badge: 'Sold out',
-    image: '/storefront/catalog-placeholder.svg',
+    image: '/storefront/reference-4.jpg',
     description:
       'A premium fan-made set of eight holographic photocards in a protective keepsake sleeve.',
     variants: [{ id: 'holographic', label: 'Holographic' }],
@@ -89,7 +89,7 @@ export const products: Product[] = [
     artist: 'Stray Kids',
     price: 980,
     stock: 18,
-    image: '/storefront/catalog-placeholder.svg',
+    image: '/storefront/reference-5.jpg',
     description: 'Soft knit everyday tote with embroidered ATE detail and roomy interior pocket.',
     variants: [{ id: 'lavender', label: 'Lavender' }, { id: 'cream', label: 'Cream' }],
   },
@@ -102,7 +102,7 @@ export const products: Product[] = [
     price: 1320,
     stock: 25,
     badge: 'Pre-order',
-    image: '/storefront/catalog-placeholder.svg',
+    image: '/storefront/reference-6.jpg',
     description:
       'Pre-order release with first-press benefits. Final inclusions may vary by version.',
     variants: [{ id: 'light', label: 'Light' }, { id: 'ethereal', label: 'Ethereal' }, { id: 'romantic', label: 'Romantic' }],

@@ -1,19 +1,32 @@
 import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import Button from '../components/Button'
 import Field from '../components/Field'
 import Logo from '../components/Logo'
 import ConnectedAuthPage from './ConnectedAuthPage'
 import { appMode } from '../../services/supabase'
+import { previewCustomerReturn, previewCustomers, signInCustomerPreview, useCustomerPreview } from '../../features/checkout/customer-preview'
 
 function DemoAuthPage({ register = false }: { register?: boolean }) {
   usePageTitle(register ? 'Create account' : 'Customer login')
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const next = previewCustomerReturn(params.get('next'))
+  const session = useCustomerPreview()
+  const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (!register) {
+      const data = new FormData(event.currentTarget)
+      const fixture = signInCustomerPreview(String(data.get('fixture') ?? ''), data.get('confirmed') === 'on')
+      if (!fixture) setError('Choose an available fictional account and confirm sign-in.')
+      else if (!fixture.verified) setError('Verify your email address before continuing. Choose a verified fictional customer to continue the preview.')
+      else navigate(next, { replace: true })
+      return
+    }
     const password = event.currentTarget.elements.namedItem('password')
     if (password instanceof HTMLInputElement && password.value.length < 8) {
       setNotice('Use at least eight characters in the fictional preview password.')
@@ -37,7 +50,7 @@ function DemoAuthPage({ register = false }: { register?: boolean }) {
           <p>Save your cart, use vouchers, track orders, and keep your wishlist close.</p>
         </div>
         <aside>
-          <ShieldCheck /> Preview only. Use fictional information. Authentication is pending.
+          <ShieldCheck /> Presentation Preview — Fictional Accounts and Data Only.
         </aside>
       </div>
       <form className="auth-form" onSubmit={submit}>
@@ -47,8 +60,18 @@ function DemoAuthPage({ register = false }: { register?: boolean }) {
         <span className="kicker">{register ? 'Create account' : 'Customer login'}</span>
         <h2>{register ? 'Join Kpop Haven' : 'Welcome back'}</h2>
         <p>
-          Use fictional information to preview {register ? 'registration' : 'login'}.
+          {register ? 'Use fictional information to preview registration.' : 'Choose and confirm a fictional customer account. No password is needed.'}
         </p>
+        {!register && params.get('reason') === 'required' && <p role="status">Sign in as a verified fictional customer to continue. Your bag will be kept.</p>}
+        {!register && !error && (params.get('reason') === 'unverified' || session && !session.verified) &&
+          <p role="alert">Verify your email address before continuing. Choose a verified fictional customer for this preview.</p>}
+        {!register && <><label className="field"><span>Fictional customer account</span>
+          <select name="fixture" defaultValue={params.get('fixture') ?? ''} required onChange={() => setError('')}>
+            <option value="">Choose an account</option>
+            {previewCustomers.map(item => <option value={item.id} key={item.id}>{item.name} · {item.verified ? 'Verified' : 'Email unverified'}</option>)}
+          </select></label>
+          <label className="auth-fixture-confirm"><input type="checkbox" name="confirmed" required /> Confirm fictional account sign-in</label></>}
+        {register && <>
         {register && <Field label="Full name" name="name" placeholder="Juan Dela Cruz" />}
         <Field label="Email address" name="email" type="email" placeholder="you@example.com" />
         {register && <Field label="Mobile number" name="phone" placeholder="+63 9XX XXX XXXX" />}
@@ -59,23 +82,18 @@ function DemoAuthPage({ register = false }: { register?: boolean }) {
           type="password"
           placeholder="At least 8 characters"
         />
+        </>}
         {notice && <p role="status">{notice}</p>}
+        {error && <p role="alert">{error}</p>}
         <Button type="submit" className="full">
-          {register ? 'Preview registration' : 'Preview login'} <ArrowRight size={16} />
+          {register ? 'Preview registration' : 'Sign in to customer preview'} <ArrowRight size={16} />
         </Button>
-        <button type="button" className="google-button" onClick={() => setNotice('Google sign-in is not connected in this preview.')}>
-          G <span>Continue with Google (demo)</span>
-        </button>
         <p className="auth-switch">
           {register ? 'Already have an account?' : 'New to Kpop Haven?'}{' '}
           <Link to={register ? "/login" : "/register"}>{register ? "Login" : "Create account"}</Link>
         </p>
-        {!register && (
-          <button type="button" className="forgot" onClick={() => setNotice('Password reset email is unavailable in this preview.')}>
-            Forgot password? Send email reset link
-          </button>
-        )}
-        <p className="auth-preview-links"><Link to="/account">Explore account preview</Link> · <Link to="/checkout">Preview checkout</Link></p>
+        {!register && <p>Google sign-in and password reset email are unavailable in this preview.</p>}
+        <p className="auth-preview-links"><Link to={register ? '/login' : '/admin/login'}>{register ? 'Open customer sign-in' : 'Workspace sign-in'}</Link></p>
       </form>
     </div>
   )

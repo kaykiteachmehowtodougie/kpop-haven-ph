@@ -10,9 +10,9 @@ type Result = { error: unknown }
 type Action = (fields: FormData, key: string, accept: boolean) => PromiseLike<Result>
 const text = (fields: FormData, name: string) => String(fields.get(name) ?? '').trim()
 
-function ActionForm({ label, alternate, run, refresh, amount, maximumAmount, reference, courier, tracking, reason = 'Reason', stock, initialReference }: {
+function ActionForm({ label, alternate, run, refresh, amount, amountLabel = 'Amount received (PHP)', maximumAmount, reference, courier, tracking, reason = 'Reason', stock, initialReference }: {
   label: string; alternate?: string; run: Action; refresh: () => void; amount?: boolean; maximumAmount?: number; reference?: boolean
-  courier?: boolean; tracking?: boolean; reason?: string | false; stock?: OrderDetail['lines']; initialReference?: string | null
+  amountLabel?: string; courier?: boolean; tracking?: boolean; reason?: string | false; stock?: OrderDetail['lines']; initialReference?: string | null
 }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -30,7 +30,7 @@ function ActionForm({ label, alternate, run, refresh, amount, maximumAmount, ref
       form.querySelector<HTMLInputElement>('input[name="reason"]')?.focus()
       return
     }
-    const snapshot = JSON.stringify([...fields])
+    const snapshot = JSON.stringify([accept, ...fields])
     if (operation.current?.fields !== snapshot) operation.current = { key: crypto.randomUUID(), fields: snapshot }
     lock.current = true
     setBusy(true)
@@ -51,9 +51,14 @@ function ActionForm({ label, alternate, run, refresh, amount, maximumAmount, ref
         : checkoutError(failure, 'Could not save this action. Check the order and retry.'))
     } finally { lock.current = false; setBusy(false) }
   }
-  return <form className="admin-form order-action" aria-label={label} onSubmit={submit}>
+  return <form className="admin-form order-action" aria-label={label} onSubmit={submit} onKeyDown={(event) => {
+    if (alternate && event.key === 'Enter' && !event.nativeEvent.isComposing && event.target instanceof HTMLInputElement) {
+      event.preventDefault()
+      setError('Choose one of the action buttons to submit this decision.')
+    }
+  }}>
     {reason && <label>{reason}<input name="reason" required disabled={busy} /></label>}
-    {amount && <label>Amount received or refunded (PHP)<input name="amount" inputMode="decimal" required disabled={busy} /></label>}
+    {amount && <label>{amountLabel}<input name="amount" inputMode="decimal" required disabled={busy} /></label>}
     {reference && <label>Reconciliation reference<input name="reference" defaultValue={initialReference ?? ''} required disabled={busy} /></label>}
     {courier && <label>Courier<input name="courier" required disabled={busy} /></label>}
     {tracking && <label>Tracking reference<input name="tracking" disabled={busy} /></label>}
@@ -68,8 +73,8 @@ function ActionForm({ label, alternate, run, refresh, amount, maximumAmount, ref
   </form>
 }
 
-export default function ConnectedOrderDetails({ order, admin, refresh, close }: {
-  order: OrderDetail; admin: boolean; refresh: () => void; close: () => void
+export default function ConnectedOrderDetails({ order, admin, refreshing, actionSaved, clearActionNotice, refresh, close }: {
+  order: OrderDetail; admin: boolean; refreshing: boolean; actionSaved: boolean; clearActionNotice: () => void; refresh: () => void; close: () => void
 }) {
   const [fileError, setFileError] = useState('')
   const next = nextFulfillment(order)
@@ -87,7 +92,9 @@ export default function ConnectedOrderDetails({ order, admin, refresh, close }: 
       <p><strong>{orderStatus(order.fulfillment)}</strong>{order.contact.name && <> · {order.contact.name}</>}
         {order.contact.phone && <> · {order.contact.phone}</>}</p>
       <OrderContents order={order} />
+      {actionSaved && <p role="status">{refreshing ? 'Order action saved. Refreshing details…' : 'Order action saved.'}</p>}
       {fileError && <p role="alert">{fileError}</p>}
+      <fieldset className="order-detail-actions" disabled={refreshing} aria-label="Order actions" onSubmitCapture={clearActionNotice}>
       {next && <section>
         <h3>Fulfillment</h3>
         <ActionForm key={next} label={{
@@ -105,6 +112,7 @@ export default function ConnectedOrderDetails({ order, admin, refresh, close }: 
       </section>}
       {admin && !!order.proofs.length && <section className="order-workflow" aria-labelledby="order-proof-heading">
         <h3 id="order-proof-heading">Electronic payment review</h3>
+        {proof && <p>Order total: {money(order.total_centavos / 100)}</p>}
         <ul>{order.proofs.map((item) => <li key={item.id}>
           <button className="row-action" type="button" onClick={() => void download('payment-proofs', item.object_name)}>Download proof</button>
           {' '}{item.submitted_reference ?? 'Reference unavailable'} · {orderDate(item.submitted_at)} · {item.accepted === true ? 'Approved' : item.accepted === false ? 'Rejected' : 'Awaiting review'}
@@ -156,7 +164,7 @@ export default function ConnectedOrderDetails({ order, admin, refresh, close }: 
             <p>{orderStatus(receipt.kind)} · {money(receipt.amount_centavos / 100)} · {receipt.reference} · {orderDate(receipt.at)}
               {receipt.actor && <> · Actor {receipt.actor}</>}</p>
             {canAuthorize && <p>Refundable balance: {money(balance / 100)}</p>}
-            {canAuthorize && balance > 0 && <ActionForm label={'Authorize refund for ' + receipt.reference} amount maximumAmount={balance}
+            {canAuthorize && balance > 0 && <ActionForm label={'Authorize refund for ' + receipt.reference} amount amountLabel="Refund amount (PHP)" maximumAmount={balance}
               refresh={refresh} run={(fields, key) => orderClient().rpc('authorize_refund', {
                 p_receipt: receipt.id, p_amount: amountInCentavos(text(fields, 'amount')), p_reason: text(fields, 'reason'), p_key: key,
             })} />}
@@ -170,6 +178,7 @@ export default function ConnectedOrderDetails({ order, admin, refresh, close }: 
         </div>
         })}
       </section>}
+      </fieldset>
     </div>
     <div className="dialog-actions"><button className="row-action" type="button" onClick={close}>Close</button></div>
   </Dialog>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useRef, useState, type SetStateAction } from 'react'
 import type { BagLine } from '../features/bag/bag'
 import { checkoutError, readCheckoutBag, writeCheckoutBag, type BagSnapshot } from '../services/checkout'
 
@@ -38,7 +38,7 @@ export function useCustomerBag(customer: boolean, guest: BagLine[], clearGuest: 
     return () => { active = false }
   }, [customer, reload])
 
-  const setBag: Dispatch<SetStateAction<BagLine[]>> = (update) => {
+  function setBag(update: SetStateAction<BagLine[]>, onSaved?: () => void) {
     if (request.current || !snapshotRef.current) return
     const current = snapshotRef.current
     const desired = typeof update === 'function' ? update(current.lines) : update
@@ -49,6 +49,7 @@ export function useCustomerBag(customer: boolean, guest: BagLine[], clearGuest: 
     void writeCheckoutBag(desired, current.revision).then((fresh) => {
       snapshotRef.current = fresh
       setSnapshot(fresh)
+      onSaved?.()
     }, async (error) => {
       setError(checkoutError(error, 'Could not confirm that change. Check your bag and try again.'))
       try {

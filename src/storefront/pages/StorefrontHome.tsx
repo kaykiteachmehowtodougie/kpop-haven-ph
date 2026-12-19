@@ -2,8 +2,10 @@ import { ArrowRight, BadgeCheck, ChevronRight, MapPin, Package, ShieldCheck, Spa
 import { Link } from 'react-router'
 import { useStorefront } from '../StorefrontContext'
 import { catalogImagePlaceholder } from '../../services/catalog-media'
+import { appMode } from '../../services/supabase'
 import CatalogStatus from '../components/CatalogStatus'
 import { previewRules } from '../../features/checkout/preview'
+import { pickupBranches } from '../../features/checkout/preview-orders'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { money } from '../../utils/money'
 import { shopPath } from '../../utils/shopPath'
@@ -11,13 +13,15 @@ import ProductCard from '../components/ProductCard'
 
 export default function StorefrontHome() {
   usePageTitle('Storefront')
-  const { products } = useStorefront()
+  const { products, catalogStatus } = useStorefront()
+  const demo = appMode === 'demo'
+  const heroImage = products[0]?.image ?? catalogImagePlaceholder
   return (
     <div>
       <section className="hero">
         <div className="hero-copy">
           <span className="kicker">
-            <Sparkles size={14} /> Fresh from Seoul
+            <Sparkles size={14} /> {demo ? 'Fresh from Seoul' : 'For PH fans'}
           </span>
           <h1>
             Your bias called.
@@ -25,7 +29,7 @@ export default function StorefrontHome() {
             <em>Your shelf needs this.</em>
           </h1>
           <p>
-            Official albums, fan-favorite merch, and comeback essentials—curated for PH fans and
+            {demo ? 'Official albums' : 'K-pop albums'}, fan-favorite merch, and comeback essentials—curated for PH fans and
             packed like it’s ours.
           </p>
           <div>
@@ -34,45 +38,50 @@ export default function StorefrontHome() {
           </div>
           <aside>
             <span>
-              <ShieldCheck size={16} /> Authentic goods
+              <ShieldCheck size={16} /> {demo ? 'Authentic goods' : 'Product details and variants'}
             </span>
             <span>
               <Package size={16} /> Packed with care
             </span>
             <span>
-              <Truck size={16} /> Nationwide delivery
+              <Truck size={16} /> {demo ? 'Nationwide delivery' : 'Shipping & pickup information'}
             </span>
           </aside>
         </div>
         <div className="hero-visual">
-          <img src={products[0]?.image ?? catalogImagePlaceholder} alt="Curated K-pop albums" />
+          <img src={heroImage} alt={heroImage === catalogImagePlaceholder ? '' : products[0]?.gallery?.[0]?.alt || products[0]?.name || ''} />
           <div className="hero-card one">
             <span>COMEBACK PICK</span>
-            <b>{products[0]?.connected ? products[0].name : products[0] ? 'Daydream edition' : 'K-pop merch'}</b>
+            <b>{demo && products[0] ? 'Daydream edition' : products[0]?.name ?? 'K-pop merch'}</b>
           </div>
           <div className="hero-card two">
             <BadgeCheck size={18} />
-            <b>Official merch</b>
-            <span>Verified sourcing</span>
+            <b>{demo ? 'Official merch' : 'K-pop merch'}</b>
+            <span>{demo ? 'Verified sourcing' : 'Explore the catalog'}</span>
           </div>
         </div>
       </section>
 
-      <section className="marquee">
-        <span>DEMO · FREE SHIPPING OVER {money(previewRules.freeShippingFrom)}</span>
+      <section className="marquee">{demo ? <>
+        <span>DEMO · FREE STANDARD SHIPPING FROM {money(previewRules.freeShippingFrom)} AFTER DISCOUNTS</span>
         <i /> <span>3 STORE PICKUP LOCATIONS</span>
         <i /> <span>SECURE PAYMENT OPTIONS</span>
-      </section>
+      </> : <>
+        <span>ALBUMS & LIGHTSTICKS</span>
+        <i /> <span>COLLECTIBLES & APPAREL</span>
+        <i /> <span>PRE-ORDER CATALOG</span>
+      </>}</section>
 
       <section className="content-section">
         <div className="section-title">
           <div>
             <span>On repeat</span>
-            <h2>Fan favorites right now</h2>
+            <h2>{demo ? 'Fan favorites right now' : 'From the catalog'}</h2>
           </div>
           <Link className="btn btn-ghost" to="/shop">View all <ArrowRight size={16} /></Link>
         </div>
         <CatalogStatus />
+        {!demo && catalogStatus === 'ready' && !products.length && <p>No products are listed yet.</p>}
         <div className="product-grid">
           {products.slice(0, 4).map((p) => (
             <ProductCard key={p.id} product={p} />
@@ -86,6 +95,7 @@ export default function StorefrontHome() {
             <span>Find your era</span>
             <h2>Shop by mood</h2>
           </div>
+          <Link className="btn btn-ghost" to="/shop">All categories <ArrowRight size={16} /></Link>
         </div>
         <div className="category-grid">
           <Link to={shopPath('albums')} className="cat cat-albums">
@@ -108,26 +118,30 @@ export default function StorefrontHome() {
 
       <section className="store-banner content-section">
         <div>
-          <span className="kicker">Skip the shipping</span>
+          <span className="kicker">{demo ? 'Skip the shipping' : 'Store pickup'}</span>
           <h2>
-            Order online,
+            {demo ? 'Order online,' : 'Planning to'}
             <br />
-            pick up near you.
+            {demo ? 'pick up near you.' : 'pick up an order?'}
           </h2>
           <p>
-            Explore the three sample pickup locations from the storefront preview.
+            {demo ? 'Explore the three sample pickup locations from the storefront preview.'
+              : 'Pickup locations and hours are unavailable.'}
           </p>
           <Link className="btn" to="/shop">Start shopping</Link>
         </div>
         <div className="branch-list">
-          {previewRules.pickupBranches.map((x) => (
+          {demo ? pickupBranches.map((x) => (
             <span key={x}>
               <b><MapPin size={15} aria-hidden="true" /></b>
-              <strong>{x}</strong>
+              <strong>{x} Branch</strong>
               <small>Pickup in {previewRules.pickupEstimate}</small>
               <ChevronRight />
             </span>
-          ))}
+          )) : <span>
+            <b><MapPin size={15} aria-hidden="true" /></b>
+            <strong><Link to="/help">Shipping & pickup help</Link></strong>
+          </span>}
         </div>
       </section>
     </div>

@@ -30,7 +30,7 @@ function NetCollectionChart({ trend, period, today }: { trend: Trend[]; period: 
     </div>
     <details className="chart-alternative">
       <summary>View chart data</summary>
-      <ul>{buckets.map(({ date, total }) => <li key={date}>{date} · {money(total)}</li>)}</ul>
+      <ul tabIndex={0} aria-label="Net collections chart data">{buckets.map(({ date, total }) => <li key={date}>{date} · {money(total)}</li>)}</ul>
     </details>
   </>
 }
@@ -41,6 +41,9 @@ export default function ConnectedAdminOverview() {
   const [branch, setBranch] = useState('')
   const [params] = useSearchParams()
   const query = params.get('q') ?? ''
+  const orderFilters = new URLSearchParams()
+  if (branch) orderFilters.set('branch', branch)
+  if (query) orderFilters.set('q', query)
   const today = manilaToday()
   const from = periodStart(period, today) || undefined
   const grain = period === 'Last 7 days' || period === 'Last 30 days' ? 'day' : 'month'
@@ -86,7 +89,8 @@ export default function ConnectedAdminOverview() {
           : !report.error && <p role="status">Loading business metrics…</p>}
       </article>
       <article className="panel inventory">
-        <PanelHead title="Inventory health" description={`${stock.data?.low_stock_threshold ?? 5} available units or fewer per product`}>
+        <PanelHead title="Inventory health" description={stock.data
+          ? `${stock.data.low_stock_threshold} available units or fewer per product` : undefined}>
           <Link className="row-action" to="/admin/inventory">Manage</Link>
         </PanelHead>
         {inventory && <>
@@ -104,8 +108,8 @@ export default function ConnectedAdminOverview() {
       </article>
     </section>
     <section className="panel orders-panel">
-      <PanelHead title="Recent orders"><Link className="row-action" to="/admin/orders">View all orders</Link></PanelHead>
-      {data && <ConnectedOrdersTable orders={data.recent} />}
+      <PanelHead title="Recent orders"><Link className="row-action" to={{ pathname: '/admin/orders', search: orderFilters.toString() }}>View all orders</Link></PanelHead>
+      {data && <ConnectedOrdersTable orders={data.recent} params={orderFilters} />}
     </section>
   </>
 }

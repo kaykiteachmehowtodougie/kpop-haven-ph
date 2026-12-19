@@ -79,7 +79,7 @@ function CustomerOrderActions({ order, reload }: { order: OrderDetail; reload: (
           <h3>{configuredEnvironment === 'development' ? 'Development' : 'Staging'} payment instructions</h3>
           <p>{paymentInstructions(order.payment_method)}</p>
           <p>Do not transfer real funds.</p>
-        </> : <p>Online payment instructions are unavailable. Contact support for approved payment details.</p>}
+        </> : <p>Online payment instructions are unavailable. Wait for approved instructions before transferring funds.</p>}
         <UploadEvidence key={order.proofs.length} subject={order.id} payment done={reload} />
       </>}
     </>}
@@ -115,17 +115,18 @@ export default function ConnectedTrackingPage() {
   usePageTitle('Track order')
   const [params, setParams] = useSearchParams()
   const key = params.get('order') ?? ''
+  const [draft, setDraft] = useState<{ key: string; text: string }>()
   const [revision, setRevision] = useState(0)
-  const [result, setResult] = useState<{ key: string; order?: OrderDetail | null; error?: boolean }>()
+  const [result, setResult] = useState<{ key: string; revision: number; order?: OrderDetail | null; error?: boolean }>()
   useEffect(() => {
     if (!key) return
     const controller = new AbortController()
     void readOrderDetail(key, false, controller.signal).then((order) => {
-      if (!controller.signal.aborted) setResult({ key, order })
-    }).catch(() => { if (!controller.signal.aborted) setResult({ key, error: true }) })
+      if (!controller.signal.aborted) setResult({ key, revision, order })
+    }).catch(() => { if (!controller.signal.aborted) setResult({ key, revision, error: true }) })
     return () => controller.abort()
   }, [key, revision])
-  const current = result?.key === key ? result : undefined
+  const current = result?.key === key && result.revision === revision ? result : undefined
   const order = current?.order
   return <div className="tracking-page content-section">
     <div className="tracking-hero">
@@ -134,18 +135,21 @@ export default function ConnectedTrackingPage() {
       <form className="track-search" onSubmit={(event) => {
         event.preventDefault()
         const reference = String(new FormData(event.currentTarget).get('reference') ?? '').trim()
+        setDraft(undefined)
         setParams(reference ? { order: reference } : {})
         setRevision((value) => value + 1)
       }}>
-        <input key={order?.reference ?? key} name="reference" defaultValue={order?.reference ?? key} aria-label="Order reference" placeholder="Enter order reference" required />
+        <input name="reference" value={draft?.key === key ? draft.text : order?.reference ?? key}
+          onChange={(event) => setDraft({ key, text: event.target.value })} aria-label="Order reference" placeholder="Enter order reference" required />
         <button className="btn" type="submit">Track order</button>
       </form>
       {key && !current && <p role="status">Loading order…</p>}
+      {!key && <p>Enter your order reference or open an order from your history.</p>}
       {current?.error && <p role="alert">Could not load the order. <button type="button" onClick={() => setRevision(revision + 1)}>Retry</button></p>}
       {current?.order === null && <p role="status">Order unavailable. Check the reference in your order history.</p>}
     </div>
     {order && <section className="tracking-card connected-order">
-      <div className="tracking-head"><div><span>ORDER {order.reference}</span><h2>{orderStatus(order.fulfillment)}</h2></div></div>
+      <div className="tracking-head"><div role="status"><span>ORDER {order.reference}</span><h2>{orderStatus(order.fulfillment)}</h2></div></div>
       <OrderContents order={order} />
       <CustomerOrderActions key={order.id} order={order} reload={() => setRevision((value) => value + 1)} />
     </section>}

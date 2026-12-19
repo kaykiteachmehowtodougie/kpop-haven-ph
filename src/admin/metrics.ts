@@ -68,6 +68,21 @@ export function productStock(stock: StockRow[], productId: string, branch?: Bran
   return stock.reduce((sum, row) => sum + (row.productId === productId && (!branch || row.branch === branch) ? row.quantity : 0), 0)
 }
 
+export function stockByProduct(stock: StockRow[], branch?: Branch) {
+  const products = new Map<string, { total: number; rows: StockRow[] }>()
+  for (const row of stock) {
+    if (branch && row.branch !== branch) continue
+    const balance = products.get(row.productId)
+    if (balance) {
+      balance.total += row.quantity
+      balance.rows.push(row)
+    } else {
+      products.set(row.productId, { total: row.quantity, rows: [row] })
+    }
+  }
+  return products
+}
+
 export function setStock(stock: StockRow[], target: Omit<StockRow, 'quantity'>, quantity: number) {
   if (!Number.isSafeInteger(quantity) || quantity < 0 || !branches.includes(target.branch)) return stock
   const matches = (row: StockRow) => row.productId === target.productId && row.variantId === target.variantId && row.branch === target.branch

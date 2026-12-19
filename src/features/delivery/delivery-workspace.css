@@ -1,0 +1,51 @@
+.delivery-workspace, .delivery-settings {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.delivery-zone-grid, .delivery-service-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+}
+
+.delivery-settings fieldset {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: .65rem;
+  padding: .85rem;
+  border: 1px solid #d9dce5;
+  border-radius: .6rem;
+  margin: 0;
+}
+
+.delivery-settings legend, .delivery-workspace summary { font-weight: 700; }
+.delivery-workspace summary { cursor: pointer; }
+.delivery-settings p { margin: 0; }
+.delivery-settings label, .delivery-shipments label { display: grid; gap: .3rem; }
+.delivery-settings label.delivery-check { display: flex; align-items: baseline; gap: .5rem; }
+.delivery-settings input:not([type='checkbox']), .delivery-settings select, .delivery-shipments input {
+  width: 100%;
+  min-width: 0;
+  max-width: 24rem;
+  min-height: 2.5rem;
+  padding: .35rem .55rem;
+  border: 1px solid #858b9b;
+  border-radius: .35rem;
+  color: inherit;
+  background: #fff;
+  font: inherit;
+}
+
+.delivery-publish, .delivery-shipments form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .75rem;
+}
+
+.delivery-publish [role='alert'], .delivery-shipments [role='alert'] { flex-basis: 100%; }
+.delivery-shipments article { padding: 1rem 0; border-top: 1px solid #d9dce5; overflow-wrap: anywhere; }
+.delivery-shipments h3 { font-size: 1rem; }

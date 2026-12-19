@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { resolveBackendConfiguration, type BackendConfiguration } from './auth-rules'
 import type { Database } from './database.types'
 
@@ -41,10 +41,12 @@ export async function initializeBackend() {
   }
   try {
     // Check the project's own environment before creating a client or sending any session credentials.
-    const response = await fetch(configuration.url + '/rest/v1/rpc/read_application_environment', {
+    const verification = fetch(configuration.url + '/rest/v1/rpc/read_application_environment', {
       method: 'POST', headers: { apikey: configuration.key, 'Content-Type': 'application/json' },
       body: '{}', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10_000),
     })
+    const clientFactory = import('@supabase/supabase-js').then(({ createClient }) => createClient)
+    const [response, createClient] = await Promise.all([verification, clientFactory])
     if (!response.ok || await response.json() !== configuration.environment) throw new Error('Application environment mismatch')
     supabase = createClient<ClientDatabase>(configuration.url, configuration.key, {
       auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },

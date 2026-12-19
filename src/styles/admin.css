@@ -395,7 +395,7 @@
     border-radius: 8px;
   }
   .stat-grid article > p {
-    color: #7d7781;
+    color: #6c6670;
     font-size: 10px;
     margin-top: 17px;
   }
@@ -404,8 +404,8 @@
     letter-spacing: -.04em;
   }
   .stat-grid small {
-    color: #aaa5ac;
-    font-size: 9px;
+    color: var(--muted);
+    font-size: 11px;
   }
   .dashboard-grid {
     display: grid;
@@ -422,13 +422,13 @@
     justify-content: space-between;
     gap: 20px;
   }
-  .panel-head h3 {
+  .panel-head h2 {
     font: 700 14px "Admin Manrope";
     letter-spacing: -.02em;
   }
   .panel-head p {
-    color: #aaa4ad;
-    font-size: 9px;
+    color: var(--muted);
+    font-size: 11px;
     margin-top: 4px;
   }
   .panel-head button {
@@ -441,6 +441,7 @@
     align-items: center;
     gap: 2px;
     padding: 2px;
+    min-height: 28px;
   }
   .chart-wrap {
     height: 220px;
@@ -510,8 +511,8 @@
     font: 800 24px "Admin Manrope";
   }
   .inventory-number span {
-    font-size: 9px;
-    color: #81778e;
+    font-size: 11px;
+    color: var(--muted);
   }
   .stock-row {
     margin: 13px 0;
@@ -523,7 +524,7 @@
     margin-bottom: 6px;
   }
   .stock-row div b {
-    color: #99939c;
+    color: var(--muted);
     font-weight: 500;
   }
   .stock-row > i {
@@ -586,23 +587,23 @@
     background: #eee9ff;
   }
   .status.paid, .status.ready-for-pickup {
-    color: #6d911e;
+    color: #4f6816;
     background: #eff7dc;
   }
   .status.shipped {
-    color: #347e9e;
+    color: #256580;
     background: #e6f3f8;
   }
   .status.pending {
-    color: #b66d2c;
+    color: #8b4819;
     background: #fff0dc;
   }
   .status.active, .status.ready, .status.published {
-    color: #62851a;
+    color: #4f6816;
     background: #eff7dc;
   }
   .status.low-stock, .status.scheduled {
-    color: #b66d2c;
+    color: #8b4819;
     background: #fff0dc;
   }
   .status.out-of-stock, .status.expired {
@@ -630,7 +631,7 @@
   .empty {
     text-align: center;
     padding: 35px;
-    color: #98919c;
+    color: #6c6670;
     font-size: 12px;
   }
   .workspace-tools {
@@ -649,7 +650,7 @@
   .segmented button {
     border: 0;
     background: transparent;
-    color: #827c86;
+    color: #6c6670;
     border-radius: 6px;
     padding: 6px 11px;
     font-size: 9px;
@@ -713,7 +714,7 @@
     font: 800 22px "Admin Manrope";
   }
   .management-summary span {
-    color: #928c95;
+    color: #6c6670;
     font-size: 10px;
   }
   .add-form {
@@ -766,8 +767,8 @@
   }
   .product-filter-bar > label > span {
     display: block;
-    color: #8a838d;
-    font-size: 8px;
+    color: var(--muted);
+    font-size: 10px;
     font-weight: 700;
     letter-spacing: .04em;
     text-transform: uppercase;
@@ -862,7 +863,7 @@
   }
   .branch-name {
     display: block;
-    color: #9c94a2;
+    color: #6c6670;
     font-size: 8px;
     font-weight: 500;
     margin-top: 3px;
@@ -1392,6 +1393,15 @@
   .table-wrap:focus-visible {
     outline-offset:-2px;
   }
+  :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--accent);
+    scroll-margin-block-start: 82px;
+  }
+  .sidebar :is(a, button, nav):focus-visible {
+    outline-color: #d8ccff;
+    outline-offset: -3px;
+  }
+  .admin-dialog :focus-visible { scroll-margin-block-start: 12px; }
   .table-wrap table {
     min-width:575px;
   }
@@ -1412,6 +1422,10 @@
     align-items:center;
     gap:6px;
   }
+  .panel-head .table-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
   .admin-dialog {
     width:min(680px,calc(100vw - 28px));
     max-height:calc(100dvh - 28px);
@@ -1424,6 +1438,12 @@
   }
   .admin-dialog .connected-order {
     overflow-wrap: anywhere;
+  }
+  .admin-dialog .order-detail-actions {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
   .admin-dialog .order-workflow {
     margin-block: 16px;
@@ -1527,6 +1547,7 @@
     display:flex;
     align-items:flex-end;
     gap:4px;
+    overflow-x: auto;
   }
   .chart-column {
     flex:1 1 0;
@@ -1546,6 +1567,7 @@
   }
   .chart-column small {
     font-size:10px;
+    color: var(--muted);
     white-space:nowrap;
   }
   .report-financial-summary dl {
@@ -1573,7 +1595,9 @@
     max-height:135px;
     overflow:auto;
     margin:6px 0;
+    line-height: 1.5;
   }
+  .chart-alternative summary { min-height: 24px; }
   .login-page {
     width:100%;
     margin:0;
@@ -1609,6 +1633,7 @@
     .scope-tag {
       max-width:112px;
     }
+    .mobile-menu { min-width: 32px; min-height: 32px; }
     .header-actions .search {
       width:clamp(104px,15vw,165px);
     }
@@ -1654,9 +1679,6 @@
       font-size:9px;
       max-width:86px;
     }
-    .chart-column small {
-      font-size:8px;
-    }
     .heading-actions {
       flex-wrap:wrap;
     }
@@ -1671,12 +1693,24 @@
     .table-actions {
       gap:4px;
     }
-    .chart-column small {
-      font-size:7px;
-    }
     .login-card {
       margin-block:30px;
     }
+  }
+  @media(max-width:360px) {
+    .full-orders .panel-head,
+    .full-orders .segmented {
+      flex-wrap: wrap;
+    }
+    header { column-gap: 6px; }
+    .scope-tag { min-width: 0; overflow-wrap: anywhere; }
+    .header-actions .search { width: 76px; }
+    .header-actions select { max-width: 90px; }
+  }
+  @media(max-width:740px) {
+    .table-wrap td { font-size: 12px; line-height: 1.45; }
+    .row-action { min-height: 24px; }
+    .preview-credentials input, .admin-form :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { font-size: 14px; }
   }
   @media(prefers-reduced-motion:reduce) {
     .sidebar,.nav-item {

@@ -99,10 +99,10 @@ export default function ConnectedCheckoutPage() {
           <section className="form-card">
             <div className="form-title"><span>1</span><div><h2>Delivery method</h2><p>Choose delivery or free store pickup.</p></div></div>
             <div className="method-grid">
-              <button type="button" className={method === 'delivery' ? 'selected' : ''} onClick={() => { setIssue(''); setMethod('delivery') }}>
+              <button type="button" aria-pressed={method === 'delivery'} className={method === 'delivery' ? 'selected' : ''} onClick={() => { setIssue(''); setMethod('delivery') }}>
                 <Truck /><span><b>Delivery</b><small>Eligible addresses</small></span><i>{method === 'delivery' && <Check />}</i>
               </button>
-              <button type="button" className={method === 'pickup' ? 'selected' : ''} onClick={() => { setIssue(''); setMethod('pickup') }}>
+              <button type="button" aria-pressed={method === 'pickup'} className={method === 'pickup' ? 'selected' : ''} onClick={() => { setIssue(''); setMethod('pickup') }}>
                 <Store /><span><b>Store pickup</b><small>From an eligible branch</small></span><i>{method === 'pickup' && <Check />}</i>
               </button>
             </div>

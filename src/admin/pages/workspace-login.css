@@ -1,0 +1,119 @@
+.workspace-login {
+  min-height: 100vh;
+  background: radial-gradient(ellipse at top left, #f1e6ff, transparent 65%), #f8f5fc;
+  color: #251339;
+}
+
+.workspace-login-main {
+  max-width: 1240px;
+  margin: auto;
+  padding: clamp(20px, 4vw, 56px);
+}
+
+.workspace-login-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 34px;
+}
+
+.workspace-login .login-brand {
+  color: #2c1544;
+  text-decoration: none;
+}
+
+.workspace-login .login-brand small { color: #57248f; }
+
+.workspace-preview-notice {
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #e9dbfb;
+  color: #41216a;
+  font-weight: 600;
+}
+
+.workspace-login-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(270px, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.workspace-login-options h1 {
+  margin: 0;
+  font-size: clamp(1.9rem, 5vw, 3.1rem);
+  line-height: 1.1;
+}
+
+.workspace-login .workspace-role-groups {
+  display: grid;
+  gap: 24px;
+  margin-top: 28px;
+}
+
+.workspace-role-groups h2 {
+  margin: 0 0 10px;
+  font-size: 1.08rem;
+}
+
+.workspace-role-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 10px;
+}
+
+.workspace-role-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 15px;
+  border: 1px solid #c8b2e1;
+  border-radius: 14px;
+  background: #fff;
+  color: #251339;
+  text-decoration: none;
+}
+
+.workspace-role-card > svg, .workspace-login-card > svg { color: #5927a1; }
+.workspace-role-card span { color: #504265; }
+.workspace-role-card:hover, .workspace-role-card[aria-current="true"] {
+  border-color: #6733ab;
+  background: #f3e9ff;
+}
+.workspace-role-card .workspace-role-action {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  margin-top: auto;
+  color: #57248f;
+  font-weight: 700;
+}
+
+.workspace-login-card {
+  position: sticky;
+  top: 44px;
+  padding: clamp(18px, 4vw, 30px);
+  background: #fff;
+  border: 1px solid #c8b2e1;
+  border-radius: 20px;
+  box-shadow: 0 14px 36px #3a195017;
+}
+
+.workspace-login-card h2 { margin: 12px 0 0; }
+.workspace-login-card p, .workspace-login-options > p { color: #504265; }
+.workspace-login-card [role="alert"] { color: #8e1749; }
+.workspace-confirm { display: flex; align-items: center; gap: 9px; min-height: 44px; }
+.workspace-confirm input { accent-color: #5927a1; width: 18px; height: 18px; }
+.workspace-login-help { display: grid; gap: 8px; margin-top: 16px; }
+.workspace-login-help a { color: #57248f; padding-block: 4px; }
+.workspace-login :is(a, button, input, h2):focus-visible {
+  outline: 3px solid #57248f;
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .workspace-login-grid { grid-template-columns: 1fr; }
+  .workspace-login-card { position: static; }
+}

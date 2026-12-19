@@ -19,7 +19,7 @@ export default function OverviewPage() {
   const today = manilaToday()
   const staff = role === 'staff'
   const description = mode === 'demo'
-    ? (staff ? 'Good morning, Demo Staff. Here are the orders that need action.' : 'Welcome back, Demo Admin. Review sample activity across your store.')
+    ? (staff ? 'Review sample orders that need staff action.' : 'Review sample activity across your branches.')
     : (staff ? 'Review sample orders for your assigned branches.' : 'Welcome back. Review sample activity across your store.')
   const start = periodStart(period, today)
   const scope = orders.filter((order) => branch === 'All' || order.branch === branch)

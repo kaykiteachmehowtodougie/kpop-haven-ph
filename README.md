@@ -1,17 +1,27 @@
 # K-POP HAVEN PH
 
-Independent React, Vite and TypeScript storefront and workspace. Run the commands in this application directory with Node 26.15.0 and pnpm 10.34.10.
+React, Vite and TypeScript storefront and workforce workspace. The local preview uses fictional customers, Staff, Administrators and branch Managers. It does not process real payments.
+
+## Run locally
+
+Use Node 26.15.0 and pnpm 10.34.10. Start with no local environment file or inherited connection settings.
 
 ```text
 pnpm install --frozen-lockfile
-pnpm lint
 pnpm typecheck
+pnpm lint
 pnpm test
-pnpm build
+pnpm dev
 ```
 
-Use `pnpm dev` for local development or `pnpm preview` to inspect the build in `dist/`. Demo mode needs no environment settings. For an authorized connected setup, copy `.env.example` to private `.env.local` and set both URL variables to the same approved Supabase endpoint. Set the public publishable key for that project. Keep server secrets and operational data outside the application checkout. Existing Auth callback handling is restricted to local development.
+Open http://localhost:5173/ or /admin/login. Choose and confirm a fictional account. Standard pickup offers Bacolod, Talisay and Silay. Use the simulated flows only.
 
-`supabase/migrations/` contains the schema changes. Local automatic seeding is disabled in this source export. The connected checkout retains development restrictions. The included catalog placeholder replaces reference photos in the demo catalog.
+With Chrome installed, run `pnpm test:browser` and `pnpm test:admin:browser` against the local preview. Stop the development server before running `pnpm test:auth:browser` and `node tests/internal-readonly-demo.browser.mjs` separately. These two suites start their own mock servers.
 
-Netlify Free is the planned frontend host. A hosted release requires separate approval, production environment review, and verification of the SPA fallback and customer workflows.
+## Builds
+
+- `pnpm build:vercel` produces an offline preview in `dist-vercel/`. Its backend adapter and security policy exclude backend access. Git deployment is disabled in vercel.json.
+- `pnpm build:presentation` produces the separate presentation preview.
+- `pnpm build` uses normal Vite configuration. A connected environment requires separate authorization, configuration and acceptance.
+
+Keep environment files, operator tools and private handoff materials outside version control. The migration directory records existing history. Review the intended target, permissions and recovery plan before any separately authorized database work.

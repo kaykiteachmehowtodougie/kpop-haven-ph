@@ -17,7 +17,7 @@ export default function SalesChart({ orders, period, today }: { orders: Order[];
     </div>
     <details className="chart-alternative">
       <summary>View chart data</summary>
-      <ul>{buckets.map(({ date, total }) => <li key={date}>{date} · {money(total)}</li>)}</ul>
+      <ul tabIndex={0} aria-label="Sales chart data">{buckets.map(({ date, total }) => <li key={date}>{date} · {money(total)}</li>)}</ul>
     </details>
   </>
 }

@@ -1,5 +1,5 @@
 import { Check, CircleAlert, User } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import type { CustomerProfile } from '../StorefrontContext'
 import Button from '../components/Button'
 
@@ -14,30 +14,31 @@ export default function ProfileEditor({
 }) {
   const [draft, setDraft] = useState(profile)
   const [error, setError] = useState('')
+  const [invalid, setInvalid] = useState<keyof CustomerProfile>()
+  const errorId = useId()
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
 
   const updateField = (field: keyof CustomerProfile, value: string) => {
     setDraft((current) => ({ ...current, [field]: value }))
     setError('')
+    setInvalid(undefined)
     setSaved(false)
   }
 
   const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (busy) return
-    if (!draft.fullName.trim() || (!connected && (!draft.email.trim() || !draft.phone.trim()))) {
-      setError(connected ? 'Enter your full name.' : 'Name, email, and phone number are required.')
-      return
+    const form = event.currentTarget
+    function reject(field: keyof CustomerProfile, message: string) {
+      setInvalid(field)
+      setError(message)
+      const input = form.elements.namedItem(field)
+      if (input instanceof HTMLInputElement) input.focus()
     }
-    if (!connected && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email)) {
-      setError('Enter a valid email address.')
-      return
-    }
-    if (draft.phone.trim() && draft.phone.replace(/\D/g, '').length < 10) {
-      setError('Enter a valid phone number.')
-      return
-    }
+    if (!draft.fullName.trim()) return reject('fullName', 'Enter your full name.')
+    if (!connected && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email)) return reject('email', 'Enter a valid email address.')
+    if ((!connected || draft.phone.trim()) && draft.phone.replace(/\D/g, '').length < 10) return reject('phone', 'Enter a valid phone number.')
 
     const normalized = {
       ...draft,
@@ -47,6 +48,7 @@ export default function ProfileEditor({
       favoriteArtist: draft.favoriteArtist.trim(),
     }
     setBusy(true)
+    setError('')
     try {
       await onSave(normalized)
       setDraft(normalized)
@@ -73,7 +75,10 @@ export default function ProfileEditor({
         <label className="field">
           <span>Full name</span>
           <input
+            name="fullName"
             autoComplete="name"
+            disabled={busy}
+            aria-invalid={invalid === 'fullName'} aria-describedby={invalid === 'fullName' ? errorId : undefined}
             value={draft.fullName}
             onChange={(event) => updateField('fullName', event.target.value)}
           />
@@ -81,10 +86,13 @@ export default function ProfileEditor({
         <label className="field">
           <span>Email address</span>
           <input
+            name="email"
             autoComplete="email"
             inputMode="email"
             type="email"
             readOnly={connected}
+            disabled={busy}
+            aria-invalid={invalid === 'email'} aria-describedby={invalid === 'email' ? errorId : undefined}
             value={draft.email}
             onChange={(event) => updateField('email', event.target.value)}
           />
@@ -92,8 +100,11 @@ export default function ProfileEditor({
         <label className="field">
           <span>Phone number</span>
           <input
+            name="phone"
             autoComplete="tel"
             inputMode="tel"
+            disabled={busy}
+            aria-invalid={invalid === 'phone'} aria-describedby={invalid === 'phone' ? errorId : undefined}
             value={draft.phone}
             onChange={(event) => updateField('phone', event.target.value)}
           />
@@ -103,13 +114,14 @@ export default function ProfileEditor({
             Favorite artist <small>Optional</small>
           </span>
           <input
+            disabled={busy}
             value={draft.favoriteArtist}
             onChange={(event) => updateField('favoriteArtist', event.target.value)}
           />
         </label>
       </div>
       {error && (
-        <div className="profile-editor__message is-error" role="alert">
+        <div id={errorId} className="profile-editor__message is-error" role="alert">
           <CircleAlert size={16} />
           {error}
         </div>
@@ -128,6 +140,7 @@ export default function ProfileEditor({
           onClick={() => {
             setDraft(profile)
             setError('')
+            setInvalid(undefined)
             setSaved(false)
           }}
         >
