@@ -22,23 +22,20 @@ type ClientDatabase = {
   }
 }
 
+export const internalDemoBuild = import.meta.env.VITE_INTERNAL_DEMO === 'true'
 const configuration = resolveBackendConfiguration({
+  internalDemo: internalDemoBuild,
   url: import.meta.env.VITE_SUPABASE_URL?.trim(), approvedUrl: import.meta.env.VITE_APPROVED_SUPABASE_URL?.trim(),
   key: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim(), environment: import.meta.env.VITE_APP_ENV?.trim(),
   callback: import.meta.env.VITE_AUTH_CALLBACK_URL?.trim(),
 }, window.location.origin)
 
 export const configuredEnvironment = configuration.mode === 'connected' ? configuration.environment : undefined
-export const internalDemoBuild = import.meta.env.VITE_INTERNAL_DEMO === 'true'
 export let appMode: BackendConfiguration['mode'] = configuration.mode
 export let supabase: SupabaseClient<ClientDatabase> | null = null
 
 export async function initializeBackend() {
   if (configuration.mode !== 'connected') return
-  if (internalDemoBuild && configuration.environment !== 'development') {
-    appMode = 'unavailable'
-    return
-  }
   try {
     // Check the project's own environment before creating a client or sending any session credentials.
     const verification = fetch(configuration.url + '/rest/v1/rpc/read_application_environment', {
