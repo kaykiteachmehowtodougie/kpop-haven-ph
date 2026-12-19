@@ -3110,6 +3110,7 @@
   .storefront .product-gallery .thumbs button { flex-basis: 55px; }
 }
 .auth-fixture-confirm {
+  margin-bottom: 14px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -3117,9 +3118,58 @@
 }
 
 .auth-fixture-confirm input {
+  flex-shrink: 0;
   width: 18px;
   height: 18px;
   accent-color: #5927a1;
+}
+
+.storefront .auth-form .field,
+.storefront .auth-form select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.storefront .auth-form .auth-password-toggle,
+.storefront .auth-recovery summary {
+  cursor: pointer;
+  color: #5927a1;
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding-block: 12px;
+  min-height: 44px;
+}
+
+.storefront .auth-password-toggle {
+  align-self: flex-start;
+  background: transparent;
+  border: 0;
+}
+
+.storefront .auth-recovery p {
+  line-height: 1.55;
+  font-size: 0.9rem;
+}
+
+.storefront .auth-form > [role="alert"] {
+  color: #982038;
+  font-weight: 600;
+}
+
+.storefront .auth-form > .back-link {
+  display: flex;
+  width: fit-content;
+  min-height: 44px;
+  margin-bottom: 16px;
+}
+
+.storefront .auth-form > .auth-switch {
+  margin: 18px 0 12px;
+}
+
+@media (max-width: 420px) {
+  .storefront .auth-form h2 { font-size: 28px; }
+  .storefront .auth-fixture-confirm { font-size: 14px; }
 }
 
 .storefront :is(.order-reference, .tracking-head, .orders-panel) {

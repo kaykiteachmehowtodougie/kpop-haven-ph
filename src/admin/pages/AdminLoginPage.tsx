@@ -101,7 +101,8 @@ function PreviewLogin() {
 export default function AdminLoginPage() {
   usePageTitle('Workspace sign-in')
   const { mode } = useAuth()
-  return mode === 'demo' ? <PreviewLogin /> : <ConnectedWorkspaceLogin />
+  const [params] = useSearchParams()
+  return mode === 'demo' ? <PreviewLogin key={params.get('fixture')} /> : <ConnectedWorkspaceLogin />
 }
 
 function ConnectedWorkspaceLogin() {
