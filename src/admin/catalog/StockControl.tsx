@@ -1,15 +1,19 @@
 import { useState } from 'react'
 import { useAdmin } from '../context'
 import { setStock } from '../metrics'
-import type { AdminProduct, Branch } from '../model'
+import type { AdminProduct, Branch, StockRow } from '../model'
+import { auditFixtureAction } from '../security-audit/events'
 
-export default function StockControl({ product, branch }: { product: AdminProduct; branch: Branch }) {
-  const { stock, setInventory } = useAdmin()
+export default function StockControl({ product, branch, balances }: { product: AdminProduct; branch: Branch; balances?: StockRow[] }) {
+  const { setInventory, availableBranches } = useAdmin()
   const [selected, setSelected] = useState(product.variants[0].id)
   const target = { productId: product.id, branch, variantId: selected }
-  const units = stock.find((row) => row.productId === product.id && row.branch === branch && row.variantId === selected)?.quantity ?? 0
+  const units = balances?.find((row) => row.variantId === selected)?.quantity ?? 0
 
   function adjust(delta: number) {
+    const allowed = availableBranches.includes(branch) && units + delta >= 0
+    auditFixtureAction('Inventory adjustment', allowed, 'DEMO-STOCK-' + product.id, allowed ? 'fixture-review' : 'scope', { before: [units], after: [units + delta] })
+    if (!allowed) return
     setInventory((rows) => {
       const current = rows.find((row) => row.productId === product.id && row.branch === branch && row.variantId === selected)?.quantity ?? 0
       return setStock(rows, target, current + delta)

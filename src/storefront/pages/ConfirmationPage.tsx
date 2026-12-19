@@ -3,12 +3,32 @@ import { useLocation, useNavigate } from 'react-router'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import Button from '../components/Button'
 import { previewRules } from '../../features/checkout/preview'
+import { deliveryPreview } from '../../features/delivery/service'
+import { modeLabel } from '../../features/delivery/model'
+import { money } from '../../utils/money'
+import { useCustomerPreview } from '../../features/checkout/customer-preview'
+import { ownedPreviewOrder } from '../../features/checkout/preview-orders'
 
 export default function ConfirmationPage() {
   usePageTitle('Order confirmation preview')
   const navigate = useNavigate()
   const { state } = useLocation()
-  const method = typeof state?.method === 'string' ? state.method : undefined
+  const customer = useCustomerPreview()
+  const entry = ownedPreviewOrder(customer?.id, state?.reference)
+  const shipment = deliveryPreview.getShipments().find(record => record.reference === entry?.shipmentReference)
+  if (!entry) {
+    return (
+      <div className="confirmation-page">
+        <div className="confirmation-card">
+          <h1>No order preview to confirm</h1>
+          <p>Complete the fictional checkout to see a confirmation for this visit.</p>
+          <Button className="full" onClick={() => navigate('/checkout')}>Go to checkout preview</Button>
+          <Button variant="ghost" onClick={() => navigate('/shop')}>Continue shopping</Button>
+        </div>
+      </div>
+    )
+  }
+  const { order } = entry
   return (
     <div className="confirmation-page">
       <div className="confirmation-card">
@@ -23,20 +43,24 @@ export default function ConfirmationPage() {
         <div className="order-reference">
           <span>
             <small>Order reference</small>
-            <b>KPH-2026-0418</b>
+            <b className="delivery-reference">{order.id}</b>
           </span>
           <span>
-            <small>{method ? method + ' preview' : 'Payment preview'}</small>
+            <small>{order.method} preview</small>
             <b className="status pending">Pending</b>
           </span>
         </div>
+        {order.branch && <p>Pickup at {order.branch} Branch</p>}
+        {shipment && <p>{shipment.quote.courier.name} · {modeLabel(shipment.quote.courier.mode)}<br />
+          {shipment.quote.destination.city}, {shipment.quote.destination.province} · Shipping {money(shipment.quote.shipping / 100)}
+          {' · Rate version '}{shipment.quote.version}</p>}
         <div className="timeline-mini">
           <span className="active">
             <i>
               <Check />
             </i>
             <b>Placed</b>
-            <small>Today, 2:14 PM</small>
+            <small>{shipment ? shipment.placedOn + ' Manila' : 'Fictional pickup order'}</small>
           </span>
           <em />
           <span>
@@ -51,11 +75,11 @@ export default function ConfirmationPage() {
             <i>
               <Truck />
             </i>
-            <b>Shipped</b>
-            <small>Tracking to follow</small>
+            <b>{order.branch ? 'Ready for pickup' : 'Shipped'}</b>
+            <small>{order.branch ? order.branch + ' Branch' : 'Tracking to follow'}</small>
           </span>
         </div>
-        <Button className="full" onClick={() => navigate('/track-order')}>
+        <Button className="full" onClick={() => navigate('/track-order?ref=' + encodeURIComponent(order.id))}>
           Track this order <ArrowRight size={16} />
         </Button>
         <Button variant="ghost" onClick={() => navigate('/shop')}>

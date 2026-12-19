@@ -25,7 +25,7 @@ export default function Field({
     <label className="field">
       <span>
         {label}
-        {required && <i>*</i>}
+        {required && <i aria-hidden="true">*</i>}
       </span>
       <input
         name={name}

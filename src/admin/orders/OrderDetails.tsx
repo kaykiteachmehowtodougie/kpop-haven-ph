@@ -13,7 +13,7 @@ export default function OrderDetails({ order, close, saved }: { order: Order; cl
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     const status = data.get('status') as Order['status']
-    const payment = data.get('payment') as Order['payment']
+    const payment = role === 'admin' ? data.get('payment') as Order['payment'] : order.payment
     setOrders((items) => items.map((item) => item.id === order.id ? { ...item, status, payment } : item))
     saved('Sample statuses updated. Inventory and payment records are unaffected.')
   }
@@ -43,7 +43,7 @@ export default function OrderDetails({ order, close, saved }: { order: Order; cl
         <select name="status" aria-label="Fulfillment status" defaultValue={order.status}>
           {fulfillmentStatuses.slice(0, -1).map((value) => <option key={value}>{value}</option>)}
         </select>
-        <select name="payment" aria-label="Payment status" defaultValue={order.payment}>
+        <select name="payment" aria-label="Payment status" defaultValue={order.payment} disabled={role === 'staff'}>
           {paymentStatuses.map((value) => <option key={value}>{value}</option>)}
         </select>
         <button className="primary" type="submit">Update status</button>

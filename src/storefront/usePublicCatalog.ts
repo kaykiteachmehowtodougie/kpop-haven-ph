@@ -4,37 +4,45 @@ import { readPublicCatalog } from '../services/public-catalog'
 import { appMode } from '../services/supabase'
 
 const loadError = 'The catalog could not be loaded. Please try again.'
-type Catalog = { products: Product[]; catalogStatus: 'loading' | 'ready' | 'error' }
+type Catalog = { products: Product[]; catalogStatus: 'loading' | 'ready' | 'error'; catalogStale: boolean }
+const focusRefreshMs = 30_000
+const refreshMs = 60_000
 
 export function usePublicCatalog() {
   const [state, setState] = useState<Catalog>(() => ({
     products: appMode === 'demo' ? demoProducts : [],
     catalogStatus: appMode === 'demo' ? 'ready' : appMode === 'connected' ? 'loading' : 'error',
+    catalogStale: false,
   }))
   const [request, setRequest] = useState(0)
   useEffect(() => {
     if (appMode !== 'connected') return
     let active: AbortController | undefined
+    let lastStart = 0
     function load() {
-      active?.abort()
+      if (active) return
       const controller = new AbortController()
       active = controller
+      lastStart = Date.now()
       void readPublicCatalog(controller.signal).then(
-        (products) => { if (!controller.signal.aborted) setState({ products, catalogStatus: 'ready' }) },
-        () => { if (!controller.signal.aborted) setState({ products: [], catalogStatus: 'error' }) },
-      )
+        (products) => { if (!controller.signal.aborted) setState({ products, catalogStatus: 'ready', catalogStale: false }) },
+        () => { if (!controller.signal.aborted) setState((current) => current.catalogStatus === 'ready'
+          ? { ...current, catalogStale: true }
+          : { products: [], catalogStatus: 'error', catalogStale: false }) },
+      ).finally(() => { active = undefined })
     }
+    const onFocus = () => { if (Date.now() - lastStart >= focusRefreshMs) load() }
     load()
-    const interval = window.setInterval(load, 60_000)
-    window.addEventListener('focus', load)
+    const interval = window.setInterval(load, refreshMs)
+    window.addEventListener('focus', onFocus)
     return () => {
       active?.abort()
       window.clearInterval(interval)
-      window.removeEventListener('focus', load)
+      window.removeEventListener('focus', onFocus)
     }
   }, [request])
   return { ...state, catalogError: loadError, retryCatalog: () => {
-    setState({ products: [], catalogStatus: 'loading' })
+    setState((current) => current.catalogStatus === 'ready' ? current : { ...current, catalogStatus: 'loading' })
     setRequest((value) => value + 1)
   } }
 }

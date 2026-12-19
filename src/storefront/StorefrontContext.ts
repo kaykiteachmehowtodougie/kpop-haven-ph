@@ -20,6 +20,7 @@ export type SavedAddress = {
 export type StorefrontState = {
   products: Product[]
   catalogStatus: 'loading' | 'ready' | 'error'
+  catalogStale: boolean
   catalogError: string
   retryCatalog: () => void
   bag: BagLine[]
@@ -35,10 +36,12 @@ export type StorefrontState = {
   setSelection: (selection: CheckoutSelection | undefined) => void
   count: number
   subtotal: number
-  add: (product: Product, quantity?: number, variantId?: string) => boolean
+  add: (product: Product, quantity?: number, variantId?: string, onSaved?: () => void) => boolean
   update: (line: BagLine, quantity: number) => void
   wishlist: string[]
   toggleWishlist: (id: string) => void
+  moveToWishlist: (line: BagLine) => void
+  removeUnavailableWishlist: () => void
   voucher: string
   setVoucher: (value: string) => void
   voucherState: VoucherState

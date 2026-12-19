@@ -35,7 +35,6 @@ function StorefrontStateProvider({ guestBag, setGuestBag, customer, children }: 
   const connected = appMode === 'connected'
   const accountBag = useCustomerBag(connected && customer, guestBag, () => setGuestBag([]))
   const bag = connected && customer ? accountBag.lines : guestBag
-  const setBag = connected && customer ? accountBag.setBag : setGuestBag
   const reviewInputs = JSON.stringify(bag.map(({ variantId, quantity }) => ({ variantId, quantity })))
   const [review, setReview] = useState<{ key: string; rows?: Awaited<ReturnType<typeof reviewStorefrontBag>> }>()
   const [reviewAttempt, setReviewAttempt] = useState(0)
@@ -70,13 +69,13 @@ function StorefrontStateProvider({ guestBag, setGuestBag, customer, children }: 
   const [fulfillment, setFulfillment] = useState<Fulfillment>('delivery')
   const [details, setDetails] = useState(blankDetails)
   const [cancelled, setCancelled] = useState(false)
-  const [profile, setProfile] = useState({
-    fullName: 'Haven Demo Fan', email: 'fan@example.com', phone: '00000000000', favoriteArtist: 'ENHYPEN',
-  })
-  const [addresses, setAddresses] = useState<SavedAddress[]>([{
-    id: 'sample-home', label: 'Home', recipient: 'Haven Demo Fan', phone: '00000000000',
+  const [profile, setProfile] = useState(() => appMode === 'demo' ? {
+    fullName: 'Haven Demo Fan', email: 'fan@example.com', phone: '+63 900 000 0000', favoriteArtist: 'ENHYPEN',
+  } : { fullName: '', email: '', phone: '', favoriteArtist: '' })
+  const [addresses, setAddresses] = useState<SavedAddress[]>(() => appMode === 'demo' ? [{
+    id: 'sample-home', label: 'Home', recipient: 'Haven Demo Fan', phone: '+63 900 000 0000',
     street: '24 Example Street', city: 'Quezon City', province: 'Metro Manila', postalCode: '1100',
-  }])
+  }] : [])
   const [toast, setToast] = useState('')
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
@@ -88,7 +87,9 @@ function StorefrontStateProvider({ guestBag, setGuestBag, customer, children }: 
     toastTimer.current = setTimeout(() => setToast(''), 2400)
   }
 
-  function add(product: Product, quantity = 1, variantId = (product.variants.find((variant) => variant.available !== false) ?? product.variants[0]).id) {
+  function add(product: Product, quantity = 1, variantId = (product.variants.find((variant) => variant.available !== false) ?? product.variants[0]).id,
+    onSaved?: () => void) {
+    if (catalog.catalogStale) return false
     const inBag = bag.reduce((total, line) => total + (line.productId === product.id ? line.quantity : 0), 0)
     if (customer && connected && (accountBag.bagBusy || accountBag.bagRevision == null)) {
       showToast('Your bag is updating. Try again shortly.')
@@ -103,13 +104,26 @@ function StorefrontStateProvider({ guestBag, setGuestBag, customer, children }: 
       showToast('This quantity exceeds the bag limit.')
       return false
     }
-    setBag((current) => addQuantity(current, product.id, variantId, quantity, lookup))
-    showToast(`${product.name} added to your bag`)
+    const next = (current: BagLine[]) => addQuantity(current, product.id, variantId, quantity, lookup)
+    const added = () => {
+      showToast(`${product.name} added to your bag`)
+      onSaved?.()
+    }
+    if (customer && connected) accountBag.setBag(next, added)
+    else {
+      setGuestBag(next)
+      added()
+    }
     return true
   }
 
-  function update(line: BagLine, quantity: number) {
-    setBag((current) => setQuantity(current, line.productId, line.variantId, quantity, lookup))
+  function update(line: BagLine, quantity: number, onSaved?: () => void) {
+    const next = (current: BagLine[]) => setQuantity(current, line.productId, line.variantId, quantity, lookup)
+    if (connected && customer) accountBag.setBag(next, onSaved)
+    else {
+      setGuestBag(next)
+      onSaved?.()
+    }
   }
 
   return (
@@ -124,6 +138,13 @@ function StorefrontStateProvider({ guestBag, setGuestBag, customer, children }: 
       },
       orderPlaced: accountBag.orderPlaced, selection, setSelection,
       toggleWishlist: (id) => setWishlist((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]),
+      moveToWishlist: (line) => update(line, 0, () => {
+        setWishlist((current) => current.includes(line.productId) ? current : [...current, line.productId])
+        showToast('Moved to your wishlist for this visit.')
+      }),
+      removeUnavailableWishlist: () => {
+        if (catalog.catalogStatus === 'ready' && !catalog.catalogStale) setWishlist((current) => current.filter((id) => lookup(id)))
+      },
       voucher, voucherState,
       setVoucher: (value) => { updateVoucher(value); setVoucherState('idle') },
       applyVoucher: () => setVoucherState(checkVoucher(voucher)),

@@ -1,0 +1,28 @@
+.presentation-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .25rem .65rem;
+  padding: .55rem .85rem;
+  background: #241639;
+  color: #fff;
+  font: .875rem/1.4 system-ui, sans-serif;
+  text-align: center;
+}
+
+.presentation-notice strong {
+  color: #f4daff;
+}
+
+@media print {
+  .presentation-notice {
+    background: white;
+    color: black;
+    border-bottom: 1px solid currentColor;
+  }
+
+  .presentation-notice strong {
+    color: inherit;
+  }
+}

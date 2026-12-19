@@ -4,6 +4,7 @@ import { Link, Navigate, useSearchParams } from 'react-router'
 import { useAuth } from '../../services/auth-context'
 import { registerCustomer, requestAuthEmail, signInWithPassword } from '../../services/auth-actions'
 import { safeReturn } from '../../services/auth-rules'
+import { configuredEnvironment } from '../../services/supabase'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import Button from '../components/Button'
 import Field from '../components/Field'
@@ -18,6 +19,7 @@ export default function ConnectedAuthPage({ register = false }: { register?: boo
   const [feedback, setFeedback] = useState('')
   const [busy, setBusy] = useState(false)
   const enabled = auth.mode === 'connected'
+  const testLabel = configuredEnvironment === 'development' ? 'Development' : configuredEnvironment === 'staging' ? 'Staging' : ''
 
   if (auth.recovery) return <Navigate to="/auth/callback" replace />
   if (auth.access?.role === 'customer') return <Navigate to={next} replace />
@@ -57,13 +59,13 @@ export default function ConnectedAuthPage({ register = false }: { register?: boo
         <h1>More perks.<br />Less waiting.</h1>
         <p>Manage your profile and save delivery addresses.</p>
       </div>
-      <aside><ShieldCheck /> Connected development · Verified accounts</aside>
+      <aside><ShieldCheck /> {enabled ? `${testLabel ? testLabel + ' · ' : ''}Verified accounts` : 'Sign-in unavailable'}</aside>
     </div>
     <form className="auth-form" onSubmit={submit}>
       <Link className="back-link" to="/cart"><ArrowLeft size={15} /> Back to bag</Link>
       <span className="kicker">{register ? 'Create account' : 'Customer login'}</span>
       <h2>{register ? 'Join Kpop Haven' : 'Welcome back'}</h2>
-      {!enabled || auth.status === 'unavailable' ? <p role="alert">The development sign-in connection could not be verified.</p>
+      {!enabled || auth.status === 'unavailable' ? <p role="alert">The sign-in connection could not be verified.</p>
         : auth.status === 'loading' ? <p role="status">Checking your session…</p>
         : <p>{register ? 'Verify your email address to activate your account.' : 'Sign in with your verified email address.'}</p>}
       {auth.session && auth.status !== 'loading' && <>

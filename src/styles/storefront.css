@@ -16,7 +16,7 @@
 @scope (.storefront) {
   :scope {
     --ink: #17151d;
-    --muted: #726e7b;
+    --muted: #686471;
     --purple: #7153d8;
     --purple-dark: #5136b6;
     --lavender: #eee9ff;
@@ -207,7 +207,7 @@
     background: white;
     border: 1px solid var(--line);
     border-radius: 12px;
-    color: #98929f;
+    color: var(--muted);
   }
   .header-search input {
     width: 100%;
@@ -216,6 +216,21 @@
     outline: 0;
     background: transparent;
     font-size: 11px;
+  }
+  .header-search input::placeholder, .mobile-search input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  .header-search button {
+    display: grid;
+    place-items: center;
+    min-width: 24px;
+    min-height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--purple);
+    cursor: pointer;
   }
   .header-actions {
     display: flex;
@@ -494,7 +509,7 @@
     font: 700 15px "Storefront Syne";
   }
   .product-copy del {
-    color: #9c96a3;
+    color: var(--muted);
     font-size: 10px;
   }
   .product-copy .btn {
@@ -580,6 +595,9 @@
     line-height: 1;
     margin: 13px 0 18px;
   }
+  .store-banner .kicker {
+    color: var(--lilac);
+  }
   .store-banner p {
     color: #b9b3c0;
     line-height: 1.7;
@@ -658,7 +676,7 @@
     position: absolute;
     left: 30px;
     bottom: 25px;
-    color: #a49fa8;
+    color: var(--muted);
     font-size: 9px;
   }
   .subscribe {
@@ -729,7 +747,7 @@
     font-weight: 700;
   }
   .filters button span {
-    color: #aaa4af;
+    color: #655e70;
   }
   .filters select, .listing-tools select {
     width: 100%;
@@ -766,6 +784,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
     margin-bottom: 20px;
     font-size: 10px;
     color: var(--muted);
@@ -863,7 +883,7 @@
     font: 800 28px "Storefront Syne";
   }
   .detail-price del {
-    color: #a29ca8;
+    color: var(--muted);
   }
   .detail-copy > p {
     color: var(--muted);
@@ -901,9 +921,13 @@
   }
   .stock-row {
     display: flex;
+    align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
     font-size: 9px;
     color: var(--muted);
+    overflow-wrap: anywhere;
   }
   .in-stock {
     color: var(--success);
@@ -918,6 +942,12 @@
     grid-template-columns: auto 1fr auto;
     gap: 9px;
     margin-top: 18px;
+  }
+  .detail-wishlist {
+    margin-inline-start: auto;
+  }
+  .detail-wishlist[aria-pressed="true"] svg {
+    fill: currentColor;
   }
   .quantity {
     height: 46px;
@@ -1024,8 +1054,9 @@
     background: var(--lavender);
     color: var(--purple);
   }
-  .empty h2 {
+  .empty :is(h1, h2) {
     margin: 20px 0 5px;
+    font-size: 1.5em;
   }
   .empty p {
     color: var(--muted);
@@ -1662,6 +1693,10 @@
     font-size: 12px;
     line-height: 1.6;
   }
+  .delivery-reference { overflow-wrap: anywhere; }
+  .delivery-guidance { margin: .5rem 0; }
+  .checkout-page .field select { min-width: 0; }
+
   .order-reference {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -2129,22 +2164,6 @@
     }
     .header-actions {
       margin-left: auto;
-    }
-    .menu-button {
-      display: grid;
-    }
-    .header nav.open {
-      display: flex;
-      position: fixed;
-      left: 12px;
-      right: 12px;
-      top: 74px;
-      padding: 16px;
-      border-radius: 14px;
-      background: white;
-      box-shadow: var(--shadow);
-      flex-direction: column;
-      align-items: flex-start;
     }
     .hero {
       margin: 10px;
@@ -2855,6 +2874,10 @@
     outline: 3px solid var(--purple);
     outline-offset: 2px;
   }
+  .product-image:focus-visible, .thumbs button:focus-visible {
+    outline-offset: -4px;
+  }
+  :focus-visible { scroll-margin-block-start: 90px; }
   .product-card {
     position: relative;
   }
@@ -2958,6 +2981,8 @@
       box-shadow: var(--shadow);
       flex-direction: column;
       align-items: flex-start;
+      max-height: calc(100dvh - 90px);
+      overflow-y: auto;
     }
   }
   @media (max-width: 720px) {
@@ -2977,6 +3002,7 @@
       height: 38px;
       min-height: 38px;
     }
+    .field :is(input, select, textarea), .mobile-search input { font-size: 14px; }
     .hero-visual {
       overflow: hidden;
     }
@@ -3010,6 +3036,13 @@
     .buy-row > .btn:last-child {
       grid-column: 1 / -1;
     }
+  }
+  @media (max-width: 360px) {
+    .header-inner { padding-inline: 12px; }
+    .header .logo { min-width: 0; }
+    .header .logo-orbit { flex: none; }
+    .header .logo > span:last-child { flex-wrap: wrap; row-gap: 2px; }
+    .header-actions { flex: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
@@ -3062,6 +3095,7 @@
   color: #312642;
 }
 .storefront .gallery-lightbox::backdrop { background: #20182cd9; }
+.storefront .gallery-lightbox :focus-visible { scroll-margin-block-start: 12px; }
 .storefront .gallery-close { right: .5rem; top: .5rem; }
 .storefront .gallery-lightbox-image { position: relative; }
 .storefront .gallery-lightbox-image img {
@@ -3074,4 +3108,70 @@
 @media (max-width: 760px) {
   .storefront .product-gallery { grid-template-columns: 54px minmax(0, 1fr); }
   .storefront .product-gallery .thumbs button { flex-basis: 55px; }
+}
+.auth-fixture-confirm {
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.auth-fixture-confirm input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: #5927a1;
+}
+
+.storefront .auth-form .field,
+.storefront .auth-form select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.storefront .auth-form .auth-password-toggle,
+.storefront .auth-recovery summary {
+  cursor: pointer;
+  color: #5927a1;
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding-block: 12px;
+  min-height: 44px;
+}
+
+.storefront .auth-password-toggle {
+  align-self: flex-start;
+  background: transparent;
+  border: 0;
+}
+
+.storefront .auth-recovery p {
+  line-height: 1.55;
+  font-size: 0.9rem;
+}
+
+.storefront .auth-form > [role="alert"] {
+  color: #982038;
+  font-weight: 600;
+}
+
+.storefront .auth-form > .back-link {
+  display: flex;
+  width: fit-content;
+  min-height: 44px;
+  margin-bottom: 16px;
+}
+
+.storefront .auth-form > .auth-switch {
+  margin: 18px 0 12px;
+}
+
+@media (max-width: 420px) {
+  .storefront .auth-form h2 { font-size: 28px; }
+  .storefront .auth-fixture-confirm { font-size: 14px; }
+}
+
+.storefront :is(.order-reference, .tracking-head, .orders-panel) {
+  overflow-wrap: anywhere;
 }

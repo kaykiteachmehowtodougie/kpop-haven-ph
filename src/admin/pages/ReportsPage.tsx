@@ -5,8 +5,10 @@ import { lowStockThreshold, orderTotal, productStock, rankLines, saleOrders, dis
 import { branches, type Branch } from '../model'
 import { PageHeading } from '../components/Workspace'
 import ReportTable from '../reports/ReportTable'
+import { useAuditEntry } from '../security-audit/useAuditEntry'
 
 export function InventoryReport() {
+  useAuditEntry('Sensitive report access', true)
   const { products, stock, availableBranches } = useAdmin()
   const [branch, setBranch] = useState<Branch | 'All'>('All')
   const scope = branch === 'All' || !availableBranches.includes(branch) ? availableBranches : [branch]
@@ -37,6 +39,7 @@ export function InventoryReport() {
 const names = { sales: 'Sales report', best: 'Best sellers', customers: 'Customer report' }
 
 export default function ReportsPage({ kind }: { kind: keyof typeof names }) {
+  useAuditEntry('Sensitive report access', true)
   const { orders, customers } = useAdmin()
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')

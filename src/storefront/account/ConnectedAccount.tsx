@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../services/supabase'
 import type { Json } from '../../services/database.types'
 import type { CustomerProfile, SavedAddress } from '../StorefrontContext'
 import AddressBook from './AddressBook'
 import ProfileEditor from './ProfileEditor'
+import Button from '../components/Button'
 
 function addressFields(value: Json) {
   const fields = value && typeof value === 'object' && !Array.isArray(value) ? value : {}
@@ -13,6 +14,7 @@ function addressFields(value: Json) {
 export function ConnectedProfile({ customerId }: { customerId: string }) {
   const [profile, setProfile] = useState<CustomerProfile>()
   const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     const cancel = new AbortController()
@@ -26,9 +28,10 @@ export function ConnectedProfile({ customerId }: { customerId: string }) {
     }
     void load().catch(() => { if (!cancel.signal.aborted) setFailed(true) })
     return () => cancel.abort()
-  }, [customerId])
+  }, [customerId, attempt])
 
-  if (failed) return <p role="alert">Your profile could not be loaded. Refresh to try again.</p>
+  if (failed) return <p role="alert">Your profile could not be loaded.{' '}
+    <Button variant="ghost" onClick={() => { setFailed(false); setAttempt((value) => value + 1) }}>Retry profile</Button></p>
   if (!profile) return <p role="status">Loading profile…</p>
 
   return <ProfileEditor connected profile={profile} onSave={async (next) => {
@@ -68,6 +71,9 @@ export function ConnectedAddresses({ customerId }: { customerId: string }) {
   const [addresses, setAddresses] = useState<SavedAddress[]>()
   const [failed, setFailed] = useState(false)
   const [stale, setStale] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const [refreshing, setRefreshing] = useState(false)
+  const refreshVersion = useRef(0)
 
   useEffect(() => {
     const cancel = new AbortController()
@@ -75,19 +81,26 @@ export function ConnectedAddresses({ customerId }: { customerId: string }) {
       if (!cancel.signal.aborted) setAddresses(rows)
     }, () => { if (!cancel.signal.aborted) setFailed(true) })
     return () => cancel.abort()
-  }, [customerId])
+  }, [customerId, attempt])
 
   async function refresh() {
     // A successful mutation stays successful if the subsequent read is interrupted.
-    try { setAddresses(await readAddresses(customerId)); setStale(false) }
-    catch { setStale(true) }
+    const version = ++refreshVersion.current
+    setRefreshing(true)
+    try {
+      const rows = await readAddresses(customerId)
+      if (version === refreshVersion.current) { setAddresses(rows); setStale(false) }
+    } catch { if (version === refreshVersion.current) setStale(true) }
+    finally { if (version === refreshVersion.current) setRefreshing(false) }
   }
 
-  if (failed) return <p role="alert">Your addresses could not be loaded. Refresh to try again.</p>
+  if (failed) return <p role="alert">Your addresses could not be loaded.{' '}
+    <Button variant="ghost" onClick={() => { setFailed(false); setAttempt((value) => value + 1) }}>Retry addresses</Button></p>
   if (!addresses) return <p role="status">Loading saved addresses…</p>
 
   return <>
-    {stale && <p role="status">Your change was saved. Refresh to check the latest addresses.</p>}
+    {stale && <p role="status">Your change was saved. The latest addresses could not be loaded.{' '}
+      <Button variant="ghost" disabled={refreshing} onClick={() => void refresh()}>{refreshing ? 'Refreshing…' : 'Refresh addresses'}</Button></p>}
     <AddressBook addresses={addresses}
       onSave={async (address) => {
         const existing = addresses.some((entry) => entry.id === address.id)

@@ -1,0 +1,11 @@
+.landed-cost-workspace details { margin-block: .6rem; }
+.landed-cost-workspace summary { cursor: pointer; font-weight: 650; padding-block: .35rem; }
+.landed-cost-workspace td small { display: block; white-space: normal; }
+.landed-cost-workspace .cost-report, .cost-print article { max-width: none; }
+.cost-report > section { margin-block: 1rem; }
+@media print {
+  .cost-print .table-wrap { overflow: visible; }
+  .cost-print table { min-width: 0; width: 100%; }
+  .cost-print tr { break-inside: avoid; }
+  .cost-print :is(td, th) { white-space: normal; overflow-wrap: anywhere; }
+}

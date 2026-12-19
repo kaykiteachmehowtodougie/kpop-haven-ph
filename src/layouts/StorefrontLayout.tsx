@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, Suspense } from 'react'
 import { Check } from 'lucide-react'
 import { Outlet, useLocation } from 'react-router'
 import StorefrontHeader from '../storefront/components/StorefrontHeader'
@@ -9,7 +9,7 @@ import { useAuth } from '../services/auth-context'
 import '../styles/storefront.css'
 
 function StorefrontShell() {
-  const { pathname, search, key } = useLocation()
+  const { pathname } = useLocation()
   const { toast } = useStorefront()
   const page = pathname.replace(/\/+$/, '')
   const standalone = ['/login', '/register', '/order-confirmation'].includes(page)
@@ -22,9 +22,9 @@ function StorefrontShell() {
   return (
     <div className="storefront">
       <a className="skip-link" href="#main-content">Skip to content</a>
-      {!standalone && <StorefrontHeader key={key + (new URLSearchParams(search).get('q') ?? '')} />}
+      {!standalone && <StorefrontHeader key={pathname} />}
       <main id="main-content" tabIndex={-1}>
-        <Outlet />
+        <Suspense fallback={<p className="content-section" role="status">Loading page…</p>}><Outlet /></Suspense>
       </main>
       {!standalone && !inCheckout && <StorefrontFooter />}
       <div role="status" aria-live="polite">

@@ -1,21 +1,44 @@
 import { ArrowLeft, ArrowRight, Banknote, Check, CircleAlert, CreditCard, ShieldCheck, Store, Truck, Upload, WalletCards } from 'lucide-react'
-import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useState, useSyncExternalStore } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import { previewRules } from '../../features/checkout/preview'
+import { modeLabel } from '../../features/delivery/model'
+import { manilaDeliveryDay, quoteDelivery } from '../../features/delivery/pricing'
+import { activeDeliveryVersion, deliveryPreview, deliveryReviewKey, type ReviewedDelivery } from '../../features/delivery/service'
 import { money } from '../../utils/money'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { useStorefront } from '../StorefrontContext'
 import Button from '../components/Button'
 import OrderSummary from '../checkout/OrderSummary'
+import { previewDeliveryInput } from '../checkout/delivery-preview'
+import { getCustomerPreview, useCustomerPreview } from '../../features/checkout/customer-preview'
+import { pickupBranch, pickupReviewKey, pickupStockIssue, readPreviewStock, recordPreviewOrder, subscribePreviewOrders } from '../../features/checkout/preview-orders'
+import { manilaToday } from '../../admin/metrics'
 
 export default function PaymentPage() {
   usePageTitle('Payment preview')
   const navigate = useNavigate()
-  const { subtotal, fulfillment, details, count } = useStorefront()
+  const { subtotal, fulfillment, details, count, items, voucherState } = useStorefront()
+  const { state } = useLocation()
+  const review = state?.deliveryReview as ReviewedDelivery | undefined
+  const pickup = state?.pickupReview as ReviewedDelivery | undefined
+  const customer = useCustomerPreview()
+  const stock = useSyncExternalStore(subscribePreviewOrders, readPreviewStock)
+  const branch = pickupBranch(details.branch)
+  const versions = useSyncExternalStore(deliveryPreview.subscribe, deliveryPreview.getVersions)
+  const isDelivery = fulfillment === 'delivery'
+  const { input, bagKey } = previewDeliveryInput(details, details.courier, items, subtotal, voucherState)
+  const quote = isDelivery ? quoteDelivery(activeDeliveryVersion(versions, manilaDeliveryDay()), input) : undefined
+  const current = customer?.verified && state?.owner === customer.id && (isDelivery
+    ? quote && review?.key === deliveryReviewKey(quote, bagKey)
+    : branch && pickup?.key === pickupReviewKey(branch, items) && !pickupStockIssue(branch, items, stock))
   const [proof, setProof] = useState(false)
   const [method, setMethod] = useState('GCash')
   const [reviewing, setReviewing] = useState(false)
   const [result, setResult] = useState<'idle' | 'failed' | 'cancelled'>('idle')
+  const [deliveryError, setDeliveryError] = useState('')
+  const codEligible = current && quote?.codEligible
+  const canContinue = count > 0 && current && (method !== 'Cash on Delivery' || codEligible)
   const methods = [
     ['GCash', WalletCards, 'Simulated wallet payment'],
     ['Maya', CreditCard, 'Simulated wallet payment'],
@@ -25,13 +48,32 @@ export default function PaymentPage() {
           [
             'Cash on Delivery',
             Truck,
-            subtotal <= previewRules.codLimit ? 'Available for eligible areas' : 'Unavailable above ' + money(previewRules.codLimit),
+            subtotal > previewRules.codLimit ? 'Unavailable above ' + money(previewRules.codLimit) + ' before discounts'
+              : codEligible ? 'Available for this location and delivery service' : 'Unavailable for this location or delivery service',
           ],
         ] as const)
       : ([['Cash on Pickup', Store, 'Pay at your selected store branch']] as const)),
   ] as const
   function pay() {
-    if (count > 0) navigate('/order-confirmation', { state: { method } })
+    const owner = getCustomerPreview()
+    if (!canContinue || !owner?.verified || owner.id !== state?.owner) return
+    try {
+      if (!isDelivery && (!branch || pickupStockIssue(branch, items))) throw new Error('Stock changed at the selected pickup branch. Return to checkout.')
+      const shipmentReference = isDelivery && review
+        ? deliveryPreview.place(review, input, bagKey, method === 'Cash on Delivery').reference : undefined
+      const id = shipmentReference ?? 'KPH-PICKUP-' + pickup!.id.toUpperCase()
+      recordPreviewOrder({ owner: owner.id, shipmentReference, order: {
+        id, date: manilaToday(), customerId: null, customer: details.name || owner.name,
+        branch: isDelivery ? null : branch ?? null, fulfillment: isDelivery ? 'Delivery' : 'Pickup',
+        status: 'Pending', payment: 'Pending', method,
+        lines: items.map(({ product, variant, quantity, price }) => ({
+          productId: product.id, variantId: variant.id, name: product.name, artist: product.artist, variant: variant.label, quantity, price,
+        })),
+      } })
+      navigate('/order-confirmation', { state: { reference: id } })
+    } catch (error) {
+      setDeliveryError(error instanceof Error ? error.message : 'Delivery could not be recorded.')
+    }
   }
   return (
     <div className="payment-page content-section">
@@ -52,6 +94,9 @@ export default function PaymentPage() {
       </div>
       <div className="payment-layout">
         <section className="form-card">
+          {!current && <p role="alert">{isDelivery ? 'Return to checkout to confirm the current delivery location, service and price.'
+            : 'Return to checkout to confirm the pickup branch and check its stock.'}</p>}
+          {deliveryError && <p role="alert">{deliveryError}</p>}
           {reviewing ? (
             <>
               <div className="review-summary">
@@ -62,11 +107,11 @@ export default function PaymentPage() {
                 </div>
                 <div>
                   <span>{fulfillment === 'pickup' ? 'Pickup' : 'Delivery'}</span>
-                  <b>{fulfillment === 'pickup' ? (details.branch || previewRules.pickupBranches[0]) : (details.courier || 'J&T Express')}</b>
+                  <b>{fulfillment === 'pickup' ? (branch ? branch + ' Branch' : 'Pickup branch required') : quote?.courier.name || 'Delivery service required'}</b>
                   <small>
                     {fulfillment === 'pickup'
                       ? (details.date || 'Preferred pickup: next available date')
-                      : ([details.city, details.province].filter(Boolean).join(', ') || 'Fictional delivery address')}
+                      : quote && `${modeLabel(quote.courier.mode)} · ${quote.destination.city}, ${quote.destination.province}`}
                   </small>
                 </div>
                 <div>
@@ -86,7 +131,7 @@ export default function PaymentPage() {
                   before placing the order.
                 </p>
               </div>
-              <Button className="full" onClick={pay} disabled={count < 1}>
+              <Button className="full" onClick={pay} disabled={!canContinue}>
                 Preview order confirmation
               </Button>
               <Button variant="ghost" className="full" onClick={() => setReviewing(false)}>
@@ -104,7 +149,7 @@ export default function PaymentPage() {
               </div>
               <div className="payment-methods">
                 {methods.map(([name, Icon, text]) => {
-                  const disabled = name === 'Cash on Delivery' && subtotal > previewRules.codLimit
+                  const disabled = name === 'Cash on Delivery' && !codEligible
                   return (
                     <button
                       disabled={disabled}
@@ -150,7 +195,7 @@ export default function PaymentPage() {
                   </span>
                 </div>
               )}
-              <Button className="full" onClick={() => setReviewing(true)}>
+              <Button className="full" onClick={() => setReviewing(true)} disabled={!canContinue}>
                 Review order <ArrowRight size={16} />
               </Button>
               <div className="simulation-actions">
@@ -160,7 +205,7 @@ export default function PaymentPage() {
             </>
           )}
         </section>
-        <OrderSummary />
+        <OrderSummary delivery={quote} />
       </div>
     </div>
   )

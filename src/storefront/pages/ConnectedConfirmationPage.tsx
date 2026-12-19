@@ -35,12 +35,13 @@ export default function ConnectedConfirmationPage() {
   </div></div>
   if (!receipt) return <div className="content-section" role="status">Loading your order…</div>
   const environment = configuredEnvironment === 'development' || configuredEnvironment === 'staging' ? configuredEnvironment : null
+  const placed = receipt.fulfillment === 'placed'
   return <div className="confirmation-page"><div className="confirmation-card">
-    <span className="success-icon"><Check /></span>
+    <span className="success-icon">{placed ? <Check /> : <Package />}</span>
     <span className="kicker">Order confirmation</span>
-    <h1>Your {environment ? environment + ' ' : ''}order{receipt.fulfillment === 'placed' ? ' is placed.' : ''}</h1>
-    <p>{receipt.fulfillment === 'placed' && receipt.payment === 'unpaid' ? `Stock is reserved for this ${environment ? 'fictional ' : ''}order.` :
-      'Order status: ' + receipt.fulfillment.replaceAll('_', ' ') + '.'} View the order for payment instructions and updates.</p>
+    <h1>Your {environment ? environment + ' ' : ''}order{placed ? ' is placed.' : ''}</h1>
+    <p>{placed && receipt.payment === 'unpaid' ? `Stock is reserved for this ${environment ? 'fictional ' : ''}order.` :
+      'Order status: ' + receipt.fulfillment.replaceAll('_', ' ') + '.'} View the order for payment status and updates.</p>
     <div className="order-reference">
       <span><small>Order reference</small><b>{receipt.reference}</b></span>
       <span><small>Payment status</small><b className="status pending">{receipt.payment.replaceAll('_', ' ')}</b></span>

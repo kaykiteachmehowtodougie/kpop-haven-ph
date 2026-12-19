@@ -2,6 +2,7 @@ import { categories } from '../features/catalog/categories'
 import type { CatalogImage, Product, Variant } from '../features/catalog/products'
 import { catalogImagePlaceholder, catalogImageUrls } from './catalog-media'
 import type { Database, Json } from './database.types'
+import { readDeadline } from './read-deadline'
 import { internalDemoBuild, supabase } from './supabase'
 
 type CatalogRow = Database['public']['Functions']['read_storefront_catalog']['Returns'][number]
@@ -22,12 +23,14 @@ export async function readPublicCatalog(signal: AbortSignal): Promise<Product[]>
   for (let offset = 0; !signal.aborted; offset += pageSize) {
     const { data, error } = await supabase.rpc(internalDemoBuild ? 'read_internal_demo_catalog' : 'read_storefront_catalog')
       .order('product_id').order('variant_id')
-      .range(offset, offset + pageSize - 1).abortSignal(signal)
+      .range(offset, offset + pageSize - 1).abortSignal(readDeadline(signal))
     if (error) throw error
     rows.push(...data)
     if (data.length < pageSize) break
   }
+  signal.throwIfAborted()
   const urls = await catalogImageUrls(rows.flatMap((row) => assets(row.images).map(({ path }) => path)))
+  signal.throwIfAborted()
   function gallery(images: Json, variantId: string | null): CatalogImage[] {
     return assets(images).flatMap((item) => {
       const url = urls.get(item.path)

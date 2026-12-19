@@ -1,0 +1,12 @@
+.performance-workspace details { margin-block: .55rem; }
+.performance-workspace summary { cursor: pointer; font-weight: 650; padding: .35rem 0; }
+.performance-workspace .admin-form > button { margin-top: .7rem; }
+.performance-workspace td small { display: block; white-space: normal; }
+.performance-workspace dd { overflow-wrap: anywhere; }
+.performance-print section { margin-block: 1rem; }
+@media print {
+  .performance-print .table-wrap { overflow: visible; }
+  .performance-print table { min-width: 0; width: 100%; }
+  .performance-print tr { break-inside: avoid; }
+  .performance-print td, .performance-print th { white-space: normal; overflow-wrap: anywhere; }
+}

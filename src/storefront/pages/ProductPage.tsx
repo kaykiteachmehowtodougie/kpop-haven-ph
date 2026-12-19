@@ -1,6 +1,6 @@
-import { ArrowLeft, ArrowRight, Box, Check, Clock3, Minus, Plus, Search, ShoppingBag, Store, Truck } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Box, Check, Clock3, Heart, Minus, Plus, Search, ShoppingBag, Store, Truck } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import type { Product } from '../../features/catalog/products'
 import { previewRules } from '../../features/checkout/preview'
 import { money } from '../../utils/money'
@@ -10,15 +10,20 @@ import Button from '../components/Button'
 import Empty from '../components/Empty'
 import CatalogStatus from '../components/CatalogStatus'
 import ProductGallery from '../components/ProductGallery'
+import { useAuth } from '../../services/auth-context'
 
 function ProductDetails({ product }: { product: Product }) {
   usePageTitle(product.name)
   const navigate = useNavigate()
-  const { add, items } = useStorefront()
+  const { add, items, bag, bagBusy, bagError, catalogStale, wishlist, toggleWishlist } = useStorefront()
+  const { state } = useLocation()
+  const { access, previousAccess } = useAuth()
+  const accountBag = product.connected && (access ?? previousAccess)?.role === 'customer'
   const [qty, setQty] = useState(1)
   const [variantId, setVariant] = useState(product.variants[0].id)
   const variant = product.variants.find((item) => item.id === variantId) ?? product.variants[0]
-  const remaining = product.connected ? (variant.available ? Infinity : 0)
+  const variantQuantity = bag.find((line) => line.productId === product.id && line.variantId === variant.id)?.quantity ?? 0
+  const remaining = product.connected ? (variant.available ? 1000 - variantQuantity : 0)
     : product.stock - items.reduce((sum, line) => sum + (line.productId === product.id ? line.quantity : 0), 0)
   const inStock = product.connected ? variant.available : product.stock > 0
   const oldPrice = product.connected ? variant.oldPrice : product.oldPrice
@@ -28,11 +33,20 @@ function ProductDetails({ product }: { product: Product }) {
   const variantPaths = new Set(variantGallery.map((image) => image.path))
   const gallery = [...variantGallery, ...(product.gallery ?? []).filter((image) => !variantPaths.has(image.path))]
   const primary = gallery[0] ?? { id: 'cover', path: '', url: selectedImage, alt: product.name }
+  const backToShop = typeof state?.shopSearch === 'string' && state.shopSearch.startsWith('?') ? '/shop' + state.shopSearch : '/shop'
+  const selectedQuantity = Math.min(qty, Math.max(1, remaining))
+  const buyingUnavailable = remaining < 1 || bagBusy || catalogStale
+  function selectVariant(id: string) {
+    setVariant(id)
+    setQty(1)
+    setAdded(false)
+  }
   return (
     <div className="detail-page content-section">
-      <button className="breadcrumb" onClick={() => navigate('/shop')}>
+      <Link className="breadcrumb" to={backToShop}>
         <ArrowLeft size={15} /> Back to shop
-      </button>
+      </Link>
+      <CatalogStatus />
       <div className="detail-grid">
         {product.connected ? <ProductGallery key={variant.id} images={[primary, ...gallery.slice(1)]}
           name={product.name} badge={product.badge} /> : <div className="gallery">
@@ -42,7 +56,7 @@ function ProductDetails({ product }: { product: Product }) {
                 key={item.id}
                 className={variant.id === item.id ? 'active' : ''}
                 aria-pressed={variant.id === item.id}
-                onClick={() => { setVariant(item.id); setAdded(false) }}
+                onClick={() => selectVariant(item.id)}
               >
                 <img src={item.image || product.image} alt={`${item.label} version`} />
               </button>
@@ -61,7 +75,7 @@ function ProductDetails({ product }: { product: Product }) {
           {!product.connected && <div className="review">
             ★★★★★ <span>4.9 · 128 sample reviews</span>
           </div>}
-          <div className="detail-price">
+          <div className="detail-price" aria-live="polite">
             <strong>{money(variant.price ?? product.price)}</strong>
             {oldPrice != null && <del>{money(oldPrice)}</del>}
           </div>
@@ -85,7 +99,7 @@ function ProductDetails({ product }: { product: Product }) {
                   className={variant.id === x.id ? 'selected' : ''}
                   key={x.id}
                   aria-pressed={variant.id === x.id}
-                  onClick={() => { setVariant(x.id); setAdded(false) }}
+                  onClick={() => selectVariant(x.id)}
                 >
                   {x.label}{x.available === false && !product.preorder && ' · Sold out'}
                 </button>
@@ -94,49 +108,52 @@ function ProductDetails({ product }: { product: Product }) {
           </fieldset>}
           <div className="stock-row">
             <span className={inStock ? 'in-stock' : 'out-stock'}>
-              {inStock ? product.connected ? 'In stock' : `${product.stock <= 5 ? 'Only ' : ''}${product.stock} in sample stock`
+              {catalogStale ? 'Availability unconfirmed' : inStock ? product.connected ? 'In stock' : `${product.stock <= 5 ? 'Only ' : ''}${product.stock} in sample stock`
                 : product.connected && product.preorder ? 'Display only' : 'Currently unavailable'}
             </span>
             {(variant.sku || product.sku) && <span>SKU {variant.sku || product.sku}</span>}
+            <Button variant="icon" icon={Heart} className="detail-wishlist" aria-label={`Save ${product.name} to wishlist`} aria-pressed={wishlist.includes(product.id)}
+              onClick={() => toggleWishlist(product.id)} />
           </div>
           <div className="buy-row">
             <div className="quantity">
-              <button aria-label="Decrease quantity" disabled={qty <= 1} onClick={() => setQty(Math.max(1, qty - 1))}>
+              <button type="button" aria-label="Decrease quantity" disabled={buyingUnavailable || selectedQuantity <= 1} onClick={() => setQty(selectedQuantity - 1)}>
                 <Minus size={15} />
               </button>
-              <b>{Math.min(qty, Math.max(1, remaining))}</b>
+              <b>{selectedQuantity}</b>
               <button
-                onClick={() => setQty(Math.min(remaining, qty + 1))}
-                aria-label="Increase quantity" disabled={remaining <= qty}
+                type="button" onClick={() => setQty(selectedQuantity + 1)}
+                aria-label="Increase quantity" disabled={buyingUnavailable || remaining <= selectedQuantity}
               >
                 <Plus size={15} />
               </button>
             </div>
             <Button
               variant="secondary"
-              disabled={remaining < 1}
+              disabled={buyingUnavailable}
               onClick={() => {
-                setAdded(add(product, Math.min(qty, remaining), variant.id))
+                setAdded(add(product, selectedQuantity, variant.id))
               }}
             >
               <ShoppingBag size={17} />
-              {inStock ? remaining ? 'Add to bag' : 'In bag' : product.connected && product.preorder ? 'Pre-order' : 'Sold out'}
+              {catalogStale ? 'Availability unconfirmed' : inStock ? remaining ? 'Add to bag' : 'In bag' : product.connected && product.preorder ? 'Pre-order' : 'Sold out'}
             </Button>
-            <Button disabled={remaining < 1} onClick={() => { if (add(product, Math.min(qty, remaining), variant.id)) navigate('/checkout') }}>
+            <Button disabled={buyingUnavailable} onClick={() => setAdded(add(product, selectedQuantity, variant.id, () => navigate('/checkout')))}>
               Buy now <ArrowRight size={16} />
             </Button>
           </div>
-          {added && (
-            <div className="success-note">
+          {added && (accountBag && bagBusy ? <p role="status">Updating your bag…</p>
+            : accountBag && bagError ? <p role="alert">{bagError}</p>
+            : <div className="success-note" role="status">
               <Check size={16} /> Added to your bag.{' '}
               <button onClick={() => navigate('/cart')}>View bag</button>
-            </div>
-          )}
+            </div>)}
           <div className="perks">
             <span>
               <Truck />
               <b>
-                Nationwide delivery<small>{previewRules.deliveryEstimate}</small>
+                {product.connected ? <>Delivery<small><Link to="/help">Shipping information</Link></small></>
+                  : <>Delivery preview<small>Check location and fees at checkout</small></>}
               </b>
             </span>
             <span>
@@ -148,7 +165,8 @@ function ProductDetails({ product }: { product: Product }) {
             <span>
               <Store />
               <b>
-                Free store pickup<small>Ready in {previewRules.pickupEstimate}</small>
+                {product.connected ? <>Store pickup<small><Link to="/help">Pickup information</Link></small></>
+                  : <>Free store pickup<small>Ready in {previewRules.pickupEstimate}</small></>}
               </b>
             </span>
           </div>
@@ -159,9 +177,9 @@ function ProductDetails({ product }: { product: Product }) {
 }
 export default function ProductPage() {
   const { productId } = useParams()
-  const { products, catalogStatus } = useStorefront()
+  const { products, catalogStatus, catalogStale } = useStorefront()
   const product = products.find((item) => item.id === productId || item.slug === productId)
-  if (catalogStatus !== 'ready') return <div className="content-section"><CatalogStatus /></div>
+  if (catalogStatus !== 'ready' || (!product && catalogStale)) return <div className="content-section"><CatalogStatus /></div>
   return product ? <ProductDetails key={product.id} product={product} /> : <ProductUnavailable />
 }
 

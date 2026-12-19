@@ -1,3 +1,3 @@
 # Services
 
-The local preview uses synthetic fixtures. The schema is versioned in [Supabase migrations](../../supabase/migrations). The Supabase client initializes with a publishable key only when the configured URL matches the explicitly approved URL. The access RPC determines the account role. Customer profiles and addresses mount after the verified customer guard resolves.
+Both frontend previews use local fixtures. The database API and fixtures are in [supabase/migrations](../../supabase/migrations), and [database.types.ts](database.types.ts) is generated from the approved hosted development schema. The official client initializes only for the approved development URL and publishable key. [Connected setup](../../docs/PHASE_6_AUTH_SETUP.md). Auth roles come from the access RPC. Connected profile and address data mount after the verified customer guard resolves.

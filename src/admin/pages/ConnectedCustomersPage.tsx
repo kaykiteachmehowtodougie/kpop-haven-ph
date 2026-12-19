@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { money } from '../../utils/money'
 import Icon from '../components/Icon'
 import { DataTable, PageHeading, PanelHead } from '../components/Workspace'
@@ -18,10 +18,12 @@ function PageButtons({ offset, total, change, label }: { offset: number; total: 
 
 function CustomerDetails({ id, close }: { id: string; close: () => void }) {
   const [offset, setOffset] = useState(0)
+  const panel = useRef<HTMLElement>(null)
+  useEffect(() => { panel.current?.focus() }, [])
   const load = useCallback((signal: AbortSignal) => readCustomerManagementDetail(id, offset, signal), [id, offset])
   const { data, error, retry } = useReport(load)
   const customer = data?.customer
-  return <section className="panel orders-panel" aria-label="Customer details">
+  return <section ref={panel} tabIndex={-1} className="panel orders-panel" aria-label="Customer details">
     <PanelHead title={customer?.display_name ?? 'Customer details'} description={customer?.email ?? undefined}>
       <button type="button" className="row-action" onClick={close}>Close details</button>
     </PanelHead>
@@ -47,6 +49,7 @@ export default function ConnectedCustomersPage() {
   const [activity, setActivity] = useState<CustomerActivity>('all')
   const [offset, setOffset] = useState(0)
   const [selected, setSelected] = useState<string>()
+  const opener = useRef<HTMLButtonElement>(null)
   const pendingSearch = query.trim() !== search
   useEffect(() => {
     if (!pendingSearch) return
@@ -73,7 +76,7 @@ export default function ConnectedCustomersPage() {
         <option value="all">All customers</option><option value="has_orders">Has orders</option><option value="no_orders">No orders</option>
       </select></label>
     </section>
-    {selected && <CustomerDetails key={selected} id={selected} close={() => setSelected(undefined)} />}
+    {selected && <CustomerDetails key={selected} id={selected} close={() => { setSelected(undefined); opener.current?.focus() }} />}
     {error && <p role="alert">Could not load the customer directory. <button type="button" onClick={retry}>Retry</button></p>}
     {!data && !error && <p role="status">Loading customers…</p>}
     {data && <section className="panel data-panel">
@@ -83,7 +86,7 @@ export default function ConnectedCustomersPage() {
           <td><strong>{customer.display_name}</strong></td><td>{customer.email ?? '—'}</td><td>{customer.order_count}</td>
           <td>{money(customer.lifetime_net_centavos / 100)}</td>
           <td><button type="button" className="row-action" aria-label={'View ' + customer.display_name}
-            onClick={() => setSelected(customer.id)}>View</button></td>
+            onClick={(event) => { opener.current = event.currentTarget; setSelected(customer.id) }}>View</button></td>
         </tr>)}
       </DataTable>
       <PageButtons offset={offset} total={data.total} change={setOffset} label="Customer directory pages" />

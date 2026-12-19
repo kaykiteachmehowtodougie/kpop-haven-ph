@@ -25,7 +25,7 @@ export default function InventoryMovements({ branchId, dataset }: { branchId?: s
       p_before_at: cursor?.created_at ?? undefined, p_before_id: cursor?.id ?? undefined,
     }).abortSignal(controller.signal).then(({ data, error }) => {
       if (!controller.signal.aborted) setResult({ key, rows: error ? undefined : data ?? [] })
-    })
+    }, () => { if (!controller.signal.aborted) setResult({ key }) })
     return () => controller.abort()
   }, [branchId, cursor, from, invalid, key, to])
 
@@ -45,7 +45,7 @@ export default function InventoryMovements({ branchId, dataset }: { branchId?: s
     {!invalid && !current && <p role="status">Loading stock movements…</p>}
     {current && !rows && <p role="alert">Could not load stock movements. <button type="button" onClick={() => setRetry(retry + 1)}>Retry</button></p>}
     {rows && <>
-      <ReportTable title="Stock movements" file="stock-movements-page" dataset={dataset}
+      <ReportTable title="Stock movements" file="stock-movements-page" dataset={dataset} pageOnly
         columns={['Manila date and time', 'Branch', 'Product', 'Variant', 'SKU', 'Movement', 'On-hand change', 'Reserved change']}
         rows={rows.map((row) => [row.created_at ? orderDate(row.created_at) : '', row.branch ?? '', row.product ?? '',
           row.variant ?? '', row.sku ?? '', row.movement ?? '', row.on_hand_delta ?? 0, row.reserved_delta ?? 0])} />

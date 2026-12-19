@@ -1,3 +1,5 @@
+import { auditFixtureAction } from './security-audit/events.ts'
+
 export type Cell = number | string
 
 function escapeCell(value: Cell) {
@@ -17,5 +19,6 @@ export function downloadReportCsv(file: string, columns: string[], rows: Cell[][
   anchor.href = url
   anchor.download = (dataset ? '' : 'demo-') + file + '.csv'
   anchor.click()
+  auditFixtureAction('Report export', true)
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

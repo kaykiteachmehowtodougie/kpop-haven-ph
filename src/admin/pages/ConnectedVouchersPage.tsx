@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { orderDate } from '../../features/orders/orderRules'
 import { money } from '../../utils/money'
 import Icon from '../components/Icon'
@@ -31,6 +31,7 @@ export default function ConnectedVouchersPage() {
   const [editor, setEditor] = useState<ConnectedVoucher | 'new'>()
   const [activation, setActivation] = useState<ConnectedVoucher>()
   const [busy, setBusy] = useState(false)
+  const operation = useRef(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const pendingSearch = query.trim() !== search
@@ -52,6 +53,8 @@ export default function ConnectedVouchersPage() {
   }
 
   async function update(action: () => Promise<void>, message: string) {
+    if (operation.current) return
+    operation.current = true
     setBusy(true)
     setError('')
     setNotice('')
@@ -60,10 +63,12 @@ export default function ConnectedVouchersPage() {
       setEditor(undefined)
       setActivation(undefined)
       setNotice(message)
+      setOffset(0)
       report.retry()
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Could not update the voucher.')
     } finally {
+      operation.current = false
       setBusy(false)
     }
   }
@@ -83,10 +88,13 @@ export default function ConnectedVouchersPage() {
         <input aria-label="Search vouchers" placeholder="Search voucher code…" maxLength={254} value={query}
           onChange={(event) => setQuery(event.target.value)} />
       </label>
+      {(query || filter !== 'all') && <button className="clear-filters" type="button" onClick={() => {
+        setQuery(''); setSearch(''); setFilter('all'); setOffset(0)
+      }}>Clear voucher filters</button>}
     </section>
     <Notice text={notice} dismiss={() => setNotice('')} />
     {report.error && <p role="alert">Could not load vouchers. <button type="button" onClick={report.retry}>Retry</button></p>}
-    {!data && !report.error && <p role="status">Loading vouchers…</p>}
+    {!data && !report.error && <p role="status">{pendingSearch ? 'Updating voucher search…' : 'Loading vouchers…'}</p>}
     {data && <section className="panel data-panel">
       <DataTable label="Vouchers" columns={['Code', 'Discount', 'Minimum spend', 'Validity (PHT)', 'Eligibility', 'Uses', 'Status', 'Actions']}
         empty={!data.vouchers.length ? 'No vouchers found.' : undefined}>

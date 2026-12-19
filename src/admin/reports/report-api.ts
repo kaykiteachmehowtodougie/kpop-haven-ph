@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Fulfillment, OrderSummary, PaymentMethod } from '../../services/orders'
 import { supabase } from '../../services/supabase'
+import { readDeadline } from '../../services/read-deadline'
 
 export type ReportEnvironment = 'development' | 'production'
 export type ReportRange = { p_from?: string; p_to?: string; p_branch?: string }
@@ -82,7 +83,7 @@ export function useReport<T>(load: (signal: AbortSignal) => Promise<T>, enabled 
   useEffect(() => {
     if (!enabled) return
     const controller = new AbortController()
-    void load(controller.signal).then((data) => {
+    void load(readDeadline(controller.signal)).then((data) => {
       if (!controller.signal.aborted) setResult({ load, retry, data })
     }).catch(() => {
       if (!controller.signal.aborted) setResult({ load, retry })
@@ -90,5 +91,5 @@ export function useReport<T>(load: (signal: AbortSignal) => Promise<T>, enabled 
     return () => controller.abort()
   }, [enabled, load, retry])
   const current = enabled && result?.load === load && result.retry === retry ? result : undefined
-  return { data: current?.data, error: Boolean(current && current.data === undefined), retry: () => setRetry(retry + 1) }
+  return { data: current?.data, error: Boolean(current && current.data === undefined), retry: () => setRetry((value) => value + 1) }
 }

@@ -2,6 +2,36 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { addQuantity, bagItems, readBag, setQuantity } from '../src/features/bag/bag.ts'
 import { checkVoucher, shippingQuote, voucherDiscount } from '../src/features/checkout/preview.ts'
+import { previewCustomerReturn, validPreviewCustomer } from '../src/features/checkout/customer-preview.ts'
+import { ownedPreviewOrder, pickupBranch, pickupBranches, pickupReviewKey, pickupStockIssue } from '../src/features/checkout/preview-orders.ts'
+
+test('fictional customer identity distinguishes verified, unverified, invalid and expired sessions', () => {
+  const at = 1_800_000_000_000
+  assert.equal(validPreviewCustomer({ id: 'fixture-payment-owner', signedInAt: at }, at)?.verified, true)
+  assert.equal(validPreviewCustomer({ id: 'kai', signedInAt: at }, at)?.verified, false)
+  assert.equal(validPreviewCustomer({ id: 'invalid', signedInAt: at }, at), undefined)
+  assert.equal(validPreviewCustomer({ id: 'fixture-payment-owner', signedInAt: at }, at + 8 * 60 * 60 * 1000), undefined)
+  assert.equal(previewCustomerReturn('/checkout/reservations?mode=pickup'), '/checkout/reservations?mode=pickup')
+  for (const value of ['//example.invalid/checkout', '/admin', '/checkout/../../admin', '/\\example.invalid']) {
+    assert.equal(previewCustomerReturn(value), '/account')
+  }
+})
+
+test('pickup uses only approved branch identifiers and checks quantity at the selected branch', () => {
+  assert.deepEqual(pickupBranches, ['Bacolod', 'Talisay', 'Silay'])
+  for (const branch of pickupBranches) assert.equal(pickupBranch(branch), branch)
+  for (const name of ['', 'Quezon City', 'Makati', 'Cebu City']) assert.equal(pickupBranch(name), undefined)
+  const lines = [{ productId: 'product', variantId: 'variant', quantity: 2 }]
+  const stock = pickupBranches.map((branch, quantity) => ({ ...lines[0], branch, quantity }))
+  assert.equal(pickupStockIssue('Bacolod', lines, stock), true)
+  assert.equal(pickupStockIssue('Talisay', lines, stock), true)
+  assert.equal(pickupStockIssue('Silay', lines, stock), false)
+  assert.notEqual(pickupReviewKey('Bacolod', lines), pickupReviewKey('Silay', lines))
+  const order = { owner: 'fixture-payment-owner', order: { id: 'PICKUP', branch: 'Silay' } }
+  assert.equal(ownedPreviewOrder('different-fixture-owner', 'PICKUP', [order]), undefined)
+  assert.equal(ownedPreviewOrder(undefined, 'PICKUP', [order]), undefined)
+  assert.equal(ownedPreviewOrder(order.owner, 'PICKUP', [order]).order.branch, 'Silay')
+})
 
 test('different variants are distinct bag lines and contribute to subtotal', () => {
   const first = addQuantity([], 'daydream', 'blue-noon', 2)

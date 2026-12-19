@@ -1,6 +1,7 @@
 import { categories } from '../../features/catalog/categories'
 import { catalogImageBucket, catalogImageUrls } from '../../services/catalog-media'
 import type { Database } from '../../services/database.types'
+import { readDeadline } from '../../services/read-deadline'
 import { supabase } from '../../services/supabase'
 import { branches, type AdminGalleryImage, type GalleryRecord, type AdminProduct, type Branch, type StockRow } from '../model'
 
@@ -40,7 +41,7 @@ export class CatalogWorkspaceError extends Error {
 }
 
 export async function readCatalogWorkspace(signal: AbortSignal, administrator: boolean): Promise<CatalogWorkspace> {
-  const { data, error, status } = await client().rpc('read_catalog_workspace').abortSignal(signal)
+  const { data, error, status } = await client().rpc('read_catalog_workspace').abortSignal(readDeadline(signal))
   if (error) throw new CatalogWorkspaceError(status === 401 || status === 403 || error.code === '42501')
   const payload = data as WorkspacePayload
   const galleryRows: (GalleryRecord & { product_id: string })[] = []
@@ -48,13 +49,15 @@ export async function readCatalogWorkspace(signal: AbortSignal, administrator: b
   for (let offset = 0; administrator && !signal.aborted; offset += pageSize) {
     const { data: rows, error: galleryError, status: galleryStatus } = await client().from('product_images')
       .select('id,product_id,variant_id,asset_path,alt,sort_order').order('id')
-      .range(offset, offset + pageSize - 1).abortSignal(signal)
+      .range(offset, offset + pageSize - 1).abortSignal(readDeadline(signal))
     if (galleryError) throw new CatalogWorkspaceError(galleryStatus === 401 || galleryStatus === 403 || galleryError.code === '42501')
     galleryRows.push(...rows)
     if (rows.length < pageSize) break
   }
+  signal.throwIfAborted()
   const images = await catalogImageUrls([...galleryRows.map((image) => image.asset_path),
     ...payload.products.flatMap((item) => item.image ? [item.image] : [])], administrator ? 'admin' : 'staff')
+  signal.throwIfAborted()
   const productGalleries = new Map<string, AdminGalleryImage[]>()
   for (const { product_id: id, ...row } of galleryRows) {
     const gallery = productGalleries.get(id) ?? []
