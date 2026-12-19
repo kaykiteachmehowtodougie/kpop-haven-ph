@@ -7,7 +7,7 @@ import { appMode, configuredEnvironment, internalDemoBuild, supabase } from './s
 const recoveryKey = configuredEnvironment === 'development' ? 'kph-dev-password-recovery-user'
   : `kph-${configuredEnvironment ?? 'local'}-password-recovery-user`
 
-type AccessResult = { access: AccountAccess | null; retryable?: boolean }
+type AccessResult = { adminStep?: AuthState['adminStep']; access: AccountAccess | null; retryable?: boolean }
 type VerifiedAccess = { sessionKey: string; access: AccountAccess }
 
 function sessionIdentity(session: Session | null | undefined) {
@@ -37,7 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
   const [recoveryUser, setRecoveryUser] = useState(readRecoveryUser)
   const [revision, setRevision] = useState(0)
-  const [resolved, setResolved] = useState<{ token: string; revision: number; access: AccountAccess | null }>()
+  const [resolved, setResolved] = useState<{ token: string; revision: number } & AccessResult>()
   const [verified, setVerified] = useState<VerifiedAccess>()
   const [signingOut, setSigningOut] = useState(false)
   const refreshAccess = useCallback(() => setRevision((value) => value + 1), [])
@@ -90,6 +90,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       const role = accountRole(data.access_role, data.branch_codes)
       if (!role) return { access: null }
+      if (role === 'admin') {
+        const assurance = await client!.rpc('read_admin_assurance')
+        if (assurance.error) return { access: null }
+        if (assurance.data === 'challenge' || assurance.data === 'enroll') {
+          return { access: null, adminStep: assurance.data }
+        }
+        if (assurance.data !== 'verified') return { access: null }
+        const level = await client!.auth.mfa.getAuthenticatorAssuranceLevel(token)
+        if (level.error || level.data?.currentLevel !== 'aal2') return { access: null }
+      }
       if (role !== 'customer') {
         const branchCodes = role === 'admin' || role === 'staff' ? data.branch_codes ?? [] : []
         return { access: { role, customerId: null, branchCodes } }
@@ -105,9 +115,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { access: { role, customerId, branchCodes: [] } }
     }
 
-    function finish({ access, retryable }: AccessResult) {
+    function finish({ access, retryable, adminStep }: AccessResult) {
       if (cancelled || !sessionKey || !token) return
-      setResolved({ token, revision, access })
+      setResolved({ token, revision, access, adminStep })
       if (access) setVerified({ sessionKey, access })
       else if (!retryable) setVerified(undefined)
     }
@@ -143,6 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return <authContext.Provider value={{
     mode: appMode, session: session ?? null, status, access: status === 'ready' ? current?.access ?? null : null,
+    adminStep: !signingOut && resolved && resolved.token === token ? resolved.adminStep : undefined,
     previousAccess: sessionKey && verified?.sessionKey === sessionKey ? verified.access : null,
     recovery: Boolean(recoveryUser && recoveryUser === session?.user.id), signOut, refreshAccess,
   }}>{children}</authContext.Provider>

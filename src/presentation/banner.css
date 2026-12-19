@@ -4,15 +4,20 @@
   align-items: center;
   justify-content: center;
   gap: .25rem .65rem;
-  padding: .55rem .85rem;
-  background: #241639;
-  color: #fff;
-  font: .875rem/1.4 system-ui, sans-serif;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: .2rem auto;
+  padding: .15rem .6rem;
+  border-radius: .75rem;
+  background: #f6effb;
+  color: #51365d;
+  font: .75rem/1.35 system-ui, sans-serif;
   text-align: center;
 }
 
 .presentation-notice strong {
-  color: #f4daff;
+  color: #602884;
 }
 
 @media print {

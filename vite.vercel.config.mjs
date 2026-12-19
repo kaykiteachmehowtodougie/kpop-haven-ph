@@ -33,7 +33,7 @@ const applicationPreview = {
         {
           tag: 'aside',
           attrs: { class: 'presentation-notice', 'aria-label': 'Application preview' },
-          children: '<strong>Application preview</strong><span>Fictional data and simulated actions. No real accounts, orders or payments.</span>',
+          children: '<strong>Demo Mode</strong><span>Fictional data &middot; Simulated transactions</span>',
           injectTo: 'body-prepend',
         },
       ]

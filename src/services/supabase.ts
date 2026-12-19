@@ -14,6 +14,8 @@ export type VoucherSaveArgs = Omit<VoucherRpc['Args'], 'p_voucher' | 'p_max' | '
 type ClientDatabase = {
   public: Omit<Database['public'], 'Functions'> & {
     Functions: Omit<Database['public']['Functions'], 'save_customer_address' | 'save_voucher'> & {
+      // Required staging contract. Absence or denial must block the workspace.
+      read_admin_assurance: { Args: Record<never, never>; Returns: string }
       save_customer_address: Omit<AddressRpc, 'Args'> & {
         Args: Omit<AddressRpc['Args'], 'p_address'> & { p_address: string | null }
       }

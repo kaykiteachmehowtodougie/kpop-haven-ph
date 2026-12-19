@@ -45,7 +45,7 @@ function presentationOnly() {
           {
             tag: 'aside',
             attrs: { class: 'presentation-notice', 'aria-label': 'Presentation only' },
-            children: '<strong>Presentation only</strong><span>Fictional data. No real accounts, orders or payments.</span>',
+            children: '<strong>Demo Mode</strong><span>Fictional data &middot; Simulated transactions</span>',
             injectTo: 'body-prepend',
           },
         ]
