@@ -97,7 +97,7 @@ export default function ConnectedOrderDetails({ order, admin, refreshing, action
       {actionSaved && <p role="status">{refreshing ? 'Order action saved. Refreshing details…' : 'Order action saved.'}</p>}
       {fileError && <p role="alert">{fileError}</p>}
       <fieldset className="order-detail-actions" disabled={refreshing} aria-label="Order actions" onSubmitCapture={clearActionNotice}>
-      {held && <p role="status">A cancellation request is waiting. Decide it before packing this order.</p>}
+      {held && <p role="status">A cancellation request is waiting. {admin ? 'Branch staff need to decide it' : 'Decide it'} before packing this order.</p>}
       {next && !held && <section>
         <h3>Fulfillment</h3>
         <ActionForm key={next} label={{
@@ -138,7 +138,7 @@ export default function ConnectedOrderDetails({ order, admin, refreshing, action
         <ActionForm label="Request cancellation" reason="Cancellation request reason" refresh={refresh} run={(fields) =>
           orderClient().rpc('request_cancellation', { p_order: order.id, p_reason: text(fields, 'reason') })} />
       </section>}
-      {admin && cancellation && <section className="order-workflow" aria-labelledby="order-cancellation-heading">
+      {!admin && cancellation && <section className="order-workflow" aria-labelledby="order-cancellation-heading">
         <h3 id="order-cancellation-heading">Cancellation review</h3><p>{cancellation.reason}</p>
         {order.payment === 'awaiting_verification' && <p>Review the payment proof before approving cancellation.</p>}
         {!cancellable && <p>This order is past processing, so the request can only be declined.</p>}
