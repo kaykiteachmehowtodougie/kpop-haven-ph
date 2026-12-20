@@ -15,14 +15,17 @@ export function BarChart({ title, description, points, format = money, selected,
   selected?: string; onSelect?: (label: string) => void; onBack?: () => void
 }) {
   const max = Math.max(1, ...points.map((point) => Math.abs(point.value)))
+  // Shares only make sense when every bar adds to the same whole.
+  const total = points.every((point) => point.value >= 0) ? points.reduce((sum, point) => sum + point.value, 0) : 0
   return <article className="panel report-chart">
     <PanelHead title={title} description={description}><Back title={title} onBack={onBack} /></PanelHead>
     {!points.length ? <p className="empty">No data for this selection.</p> : <ul>
-      {points.map(({ label, value }) => {
+      {points.map(({ label, value }, index) => {
+        const share = total ? Math.round(value / total * 100) : undefined
         const row = <>
-          <span>{label}</span>
+          <span><em>{index + 1}</em>{label}</span>
           <i aria-hidden="true"><b className={value < 0 ? 'negative' : undefined} style={{ width: `${Math.abs(value) / max * 100}%` }} /></i>
-          <strong>{format(value)}</strong>
+          <strong>{format(value)}{share !== undefined && points.length > 1 && <small>{share}%</small>}</strong>
         </>
         return <li key={label} title={`${label}: ${format(value)}`}>
           {onSelect ? <button type="button" className="chart-row" aria-pressed={selected === label} onClick={() => onSelect(label)}>{row}</button>
@@ -30,10 +33,11 @@ export function BarChart({ title, description, points, format = money, selected,
         </li>
       })}
     </ul>}
+    {total > 0 && points.length > 1 && <p className="chart-total">Total shown <strong>{format(total)}</strong></p>}
   </article>
 }
 
-const monthName = new Intl.DateTimeFormat('en-PH', { month: 'short', year: '2-digit', timeZone: 'UTC' })
+const monthName = new Intl.DateTimeFormat('en-PH', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const dayName = new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 const short = new Intl.NumberFormat('en-PH', { notation: 'compact', maximumFractionDigits: 1 })
 
@@ -54,22 +58,54 @@ export function TrendChart({ title, trend, grain, onSelect, onBack }: {
     if (grain === 'day') date.setUTCDate(date.getUTCDate() + 1)
     else date.setUTCMonth(date.getUTCMonth() + 1)
   }
-  const max = Math.max(1, ...periods.map((period) => Math.abs(period.value)))
+  const values = periods.map((period) => period.value)
+  const total = values.reduce((sum, value) => sum + value, 0)
+  const average = periods.length ? total / periods.length : 0
+  const best = periods.reduce<typeof periods[number] | undefined>((top, period) => !top || period.value > top.value ? period : top, undefined)
+  const last = periods[periods.length - 1]
+  const previous = periods[periods.length - 2]
+  const change = previous && previous.value > 0 ? Math.round((last.value - previous.value) / previous.value * 100) : undefined
+  const max = niceMax(Math.max(1, ...values.map(Math.abs)))
   const current = active === undefined ? undefined : periods[active]
-  const every = periods.length <= 12 ? 1 : Math.ceil(periods.length / 8)
+  const unit = grain === 'day' ? 'day' : 'month'
   return <article className="panel report-chart">
     <PanelHead title={title} description={grain === 'day' ? 'Net collections per day. Click a day to filter to it.'
       : 'Net collections per month. Click a month to see its days.'}><Back title={title} onBack={onBack} /></PanelHead>
-    {!periods.length ? <p className="empty">No data for this selection.</p> : <div className="month-chart" onMouseLeave={() => setActive(undefined)}>
-      <span className="month-max">₱{short.format(max)}</span>
-      <span className="chart-readout" role="status">{current ? `${current.label} · ${money(current.value)}` : '\u00a0'}</span>
-      <ol>{periods.map(({ key, label, value }, index) => <li key={key}>
-        <button type="button" aria-label={`${label}: ${money(value)}`} title={`${label}: ${money(value)}`} onClick={() => onSelect(key)}
-          onMouseEnter={() => setActive(index)} onFocus={() => setActive(index)} onBlur={() => setActive(undefined)}>
-          <b className={value < 0 ? 'negative' : undefined} style={{ height: `${Math.abs(value) / max * 100}%` }} />
-        </button>
-        <small aria-hidden="true">{index % every === 0 ? label : ''}</small>
-      </li>)}</ol>
-    </div>}
+    {!periods.length ? <p className="empty">No data for this selection.</p> : <>
+      <dl className="trend-summary">
+        <div><dt>Total</dt><dd>{money(total)}</dd></div>
+        <div><dt>Average per {unit}</dt><dd>{money(Math.round(average))}</dd></div>
+        <div><dt>Best {unit}</dt><dd>{money(best!.value)}<small>{best!.label}</small></dd></div>
+        <div><dt>{last.label} vs {unit} before</dt><dd className={change === undefined ? undefined : change < 0 ? 'down' : 'up'}>
+          {change === undefined ? '—' : (change < 0 ? '▼ ' : '▲ ') + Math.abs(change) + '%'}<small>{money(last.value)}</small></dd></div>
+      </dl>
+      <p className="chart-readout" role="status">{current ? `${current.label}: ${money(current.value)}` : 'Point at a bar to see its amount.'}</p>
+      <div className="trend-chart" onMouseLeave={() => setActive(undefined)}>
+        <div className="trend-axis" aria-hidden="true">{[4, 3, 2, 1, 0].map((step) => <span key={step}>₱{short.format(max * step / 4)}</span>)}</div>
+        {/* The newest period is the one read first, so long ranges open scrolled to the end. */}
+        <div className="trend-scroll" ref={(node) => { if (node && !node.dataset.placed) { node.dataset.placed = 'true'; requestAnimationFrame(() => { node.scrollLeft = node.scrollWidth }) } }}>
+          <div className="trend-plot" style={{ minWidth: periods.length * 58 }}>
+            <div className="trend-grid" aria-hidden="true">{[4, 3, 2, 1, 0].map((step) => <i key={step} />)}
+              {average > 0 && <u style={{ bottom: `${average / max * 100}%` }}><em>Average</em></u>}
+            </div>
+            <ol>{periods.map(({ key, label, value }, index) => <li key={key}>
+              <button type="button" aria-label={`${label}: ${money(value)}`} onClick={() => onSelect(key)}
+                onMouseEnter={() => setActive(index)} onFocus={() => setActive(index)} onBlur={() => setActive(undefined)}>
+                <b className={value < 0 ? 'negative' : key === best!.key ? 'best' : undefined} style={{ height: `${Math.abs(value) / max * 100}%` }}>
+                  {value !== 0 && <span>{short.format(value)}</span>}
+                </b>
+              </button>
+              <small aria-hidden="true">{label}</small>
+            </li>)}</ol>
+          </div>
+        </div>
+      </div>
+    </>}
   </article>
+}
+
+// Rounds the top of the axis up to a number that splits into four readable steps.
+function niceMax(value: number) {
+  const unit = 10 ** Math.floor(Math.log10(value))
+  return [1, 2, 4, 6, 8, 10].map((step) => step * unit).find((step) => step >= value)!
 }

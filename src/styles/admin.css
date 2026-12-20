@@ -1805,7 +1805,6 @@
 .report-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; margin-bottom: 16px; }
 .report-charts > .wide { grid-column: 1 / -1; }
 .report-chart { padding-bottom: 16px; min-width: 0; }
-.report-chart ul, .report-chart ol { margin: 0; padding: 0 18px; list-style: none; }
 .report-chart ul li { display: grid; grid-template-columns: minmax(90px, 34%) 1fr auto; align-items: center; gap: 10px; padding: 6px 0; font-size: 12px; }
 .report-chart ul li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #4f465c; }
 .report-chart ul li i { height: 12px; }
@@ -1813,19 +1812,9 @@
 .report-chart ul li strong { font-size: 11px; font-variant-numeric: tabular-nums; }
 .report-chart b.negative { background: #b4484d; }
 .report-chart li:hover b { filter: brightness(.82); }
-.month-chart { padding: 0 18px; }
-.month-max { font-size: 10px; color: #847c8d; }
-.report-chart .month-chart ol { display: flex; align-items: flex-end; gap: 2px; height: 190px; padding: 0 0 20px; border-top: 1px dashed #e6e1ee; }
-.month-chart li { position: relative; flex: 1; display: flex; align-items: flex-end; height: 100%; min-width: 0; border-bottom: 1px solid #d8d2e2; }
-.month-chart li b { display: block; width: 100%; max-width: 34px; margin: auto; margin-bottom: 0; border-radius: 4px 4px 0 0; background: #7451e6; }
-.month-chart li small { position: absolute; top: calc(100% + 4px); left: 0; font-size: 9px; color: #847c8d; white-space: nowrap; }
 .report-chart ul li { display: block; padding: 2px 0; }
 .report-chart ul li .chart-row { display: grid; grid-template-columns: minmax(90px, 34%) 1fr auto; align-items: center; gap: 10px; width: 100%; min-height: 30px; padding: 4px 6px; border: 0; border-radius: 6px; background: none; color: inherit; text-align: left; }
 .report-chart button.chart-row:hover, .report-chart button.chart-row[aria-pressed="true"] { background: #f3efff; }
-.month-chart li button { display: flex; align-items: flex-end; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 4px 4px 0 0; background: none; cursor: pointer; }
-.month-chart li button:hover, .month-chart li button:focus-visible { background: #f3efff; }
-.month-chart li button:hover b { filter: brightness(.82); }
-.chart-readout { float: right; font-size: 12px; font-weight: 700; color: #4a2aa0; font-variant-numeric: tabular-nums; }
 
 .admin .sales-panel > .panel { height: 100%; }
 .admin button.stock-row { display: block; width: 100%; border: 0; border-radius: 8px; background: none; color: inherit; text-align: left; cursor: pointer; }
@@ -1867,3 +1856,42 @@
 .admin select:not([multiple]) { padding-right: 40px !important; text-overflow: ellipsis; }
 .admin .management-summary label { display: flex; align-items: center; gap: 10px; }
 .admin .management-summary select { min-width: 230px; }
+
+/* Readable charts */
+.report-chart ul li .chart-row { grid-template-columns: minmax(110px, 32%) 1fr minmax(96px, auto); font-size: 13px; }
+.report-chart ul li span { display: flex; align-items: baseline; gap: 8px; white-space: normal; font-weight: 600; color: #2c2540; }
+.report-chart ul li span em { min-width: 14px; font-style: normal; font-size: 11px; color: #9a90a8; }
+.report-chart ul li i { height: 18px; border-radius: 4px; background: #f1edfa; }
+.report-chart ul li strong { text-align: right; font-size: 13px; }
+.report-chart ul li strong small { display: inline-block; min-width: 36px; margin-left: 8px; font-weight: 600; color: #7d718c; }
+.chart-total { display: flex; justify-content: space-between; margin: 8px 24px 0; padding-top: 10px; border-top: 1px solid #ece7f6; font-size: 12px; color: #6d627c; }
+.trend-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 0; padding: 0 18px; }
+.trend-summary div { padding: 10px 12px; border: 1px solid #e9e3f5; border-radius: 12px; background: #faf8ff; }
+.trend-summary dt { font-size: 11px; color: #746a85; }
+.trend-summary dd { display: grid; margin: 4px 0 0; font-size: 17px; font-weight: 800; color: #221b35; font-variant-numeric: tabular-nums; }
+.trend-summary dd small { font-size: 11px; font-weight: 600; color: #7d718c; }
+.trend-summary dd.up { color: #18794e; }
+.trend-summary dd.down { color: #b4373d; }
+.chart-readout { margin: 12px 18px 0; font-size: 13px; font-weight: 700; color: #4a2aa0; font-variant-numeric: tabular-nums; }
+.trend-chart { display: flex; gap: 8px; padding: 0 18px; }
+.trend-axis { display: flex; flex-direction: column; justify-content: space-between; height: 280px; margin-top: 24px; font-size: 11px; color: #746a85; text-align: right; font-variant-numeric: tabular-nums; }
+.trend-axis span { height: 0; line-height: 0; }
+.trend-scroll { flex: 1; min-width: 0; overflow-x: auto; padding: 24px 0 30px; }
+.trend-plot { position: relative; height: 280px; }
+.trend-grid { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; }
+.trend-grid i { display: block; height: 1px; background: #e8e3f1; }
+.trend-grid u { position: absolute; left: 0; right: 0; z-index: 1; border-top: 2px dashed #e08a1e; text-decoration: none; pointer-events: none; }
+.trend-grid u em { position: absolute; left: 0; bottom: 2px; padding: 0 4px; border-radius: 4px; background: #fff; font-size: 10px; font-style: normal; font-weight: 700; color: #9a5b0b; }
+.report-chart .trend-plot ol { position: relative; display: flex; align-items: stretch; gap: 4px; height: 100%; padding: 0; }
+.trend-plot li { position: relative; flex: 1; min-width: 0; }
+.trend-plot li button { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.trend-plot li button:hover, .trend-plot li button:focus-visible { background: #7451e614; }
+.trend-plot li b { position: relative; display: block; width: 72%; max-width: 46px; border-radius: 4px 4px 0 0; background: #8b6cf0; }
+.trend-plot li b.best { background: #4f2bb8; }
+.trend-plot li b span { position: absolute; left: 50%; bottom: calc(100% + 3px); transform: translateX(-50%); font-size: 10px; font-weight: 700; color: #3b3150; white-space: nowrap; }
+.trend-plot li small { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); font-size: 11px; color: #5d5470; white-space: nowrap; }
+.report-chart ul, .report-chart ol { margin: 0; padding-inline: 18px; list-style: none; }
+.report-chart .trend-plot ol { padding: 0; }
+.report-charts { grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
+.report-charts > *, .report-chart, .admin .sales-panel, .admin .dashboard-grid > * { min-width: 0; max-width: 100%; }
+.trend-plot li b span { z-index: 2; padding: 0 2px; border-radius: 3px; background: #ffffffd9; }
