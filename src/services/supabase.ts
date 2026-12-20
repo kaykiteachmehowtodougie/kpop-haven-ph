@@ -26,6 +26,10 @@ const configuration = resolveBackendConfiguration({
   url: import.meta.env.VITE_SUPABASE_URL?.trim(), key: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim(),
 }, window.location.origin)
 
+// The staff portal and the storefront keep separate sign-ins, so one never replaces the other in the same browser.
+export const isWorkspacePath = (path: string) => /^\/admin(\/|$)/i.test(path)
+export const workspaceClient = isWorkspacePath(window.location.pathname)
+
 export let appMode: BackendConfiguration['mode'] = configuration.mode
 export let supabase: SupabaseClient<ClientDatabase> | null = null
 
@@ -34,7 +38,10 @@ export async function initializeBackend() {
   try {
     const { createClient } = await import('@supabase/supabase-js')
     supabase = createClient<ClientDatabase>(configuration.url, configuration.key, {
-      auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+      auth: {
+        flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false,
+        ...(workspaceClient ? { storageKey: 'kph-staff-auth-token' } : {}),
+      },
     })
   } catch { appMode = 'unavailable' }
 }

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Heart, Plus, X } from 'lucide-react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import type { Product } from '../../features/catalog/products'
 import { money } from '../../utils/money'
 import { useStorefront } from '../StorefrontContext'
@@ -10,7 +10,8 @@ import { flyToBag } from './fly-to-bag'
 import { catalogImagePlaceholder } from '../../services/catalog-media'
 
 export default function ProductCard({ product }: { product: Product }) {
-  const { add, wishlist, toggleWishlist, bagBusy, catalogStale } = useStorefront()
+  const { add, wishlist, toggleWishlist, bagBusy, catalogStale, canShop } = useStorefront()
+  const navigate = useNavigate()
   const saved = wishlist.includes(product.id)
   const path = '/products/' + product.id
   const { pathname, search } = useLocation()
@@ -37,7 +38,7 @@ export default function ProductCard({ product }: { product: Product }) {
           <strong>{money(product.price)}</strong>
           {product.oldPrice && <del>{money(product.oldPrice)}</del>}
           <Button variant="icon" icon={product.stock ? Plus : X} disabled={!product.stock || bagBusy || catalogStale}
-            aria-label={'Quick add ' + product.name} onClick={() => setAsking(true)} />
+            aria-label={'Quick add ' + product.name} onClick={() => canShop ? setAsking(true) : navigate('/login?next=' + encodeURIComponent(pathname + search))} />
         </div>
       </div>
       {asking && <QuickAddDialog name={product.name} variant={chosen.label} image={chosen.image || image}

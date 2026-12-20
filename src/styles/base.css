@@ -71,3 +71,23 @@ dialog .dialog-x:hover { background: #f3efff; color: #5b2bbf; }
 
 .spinner-text::before { content: ''; display: inline-block; width: 16px; height: 16px; margin-right: 10px; vertical-align: -3px; border: 2px solid #d9cdf2; border-top-color: #7451e6; border-radius: 50%; animation: skeleton-spin .7s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .spinner-text::before { animation: none; } }
+
+/* Default look for every text box, dropdown and file picker. :where() keeps it weaker than any component style. */
+:where(input:not([type='checkbox'], [type='radio'], [type='file'], [type='hidden'], [type='range']), select, textarea) {
+  padding: 10px 14px; border: 1px solid #ddd6ea; border-radius: 10px; background-color: #fff;
+  color: inherit; font: inherit; font-size: 14px; transition: border-color .15s, box-shadow .15s;
+}
+:where(input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea):where(:hover:not(:disabled)) { border-color: #b9a6ec; }
+:where(input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea):where(:focus-visible) {
+  border-color: #7153d8; outline: none; box-shadow: 0 0 0 3px rgb(113 83 216 / .18);
+}
+:where(input, select, textarea):where(:disabled) { background-color: #f6f4f9; cursor: not-allowed; }
+:where(input[type='file']) { max-width: 100%; padding: 8px; border: 1px dashed #cfc3ec; border-radius: 10px; background: #fbf9ff; font: inherit; font-size: 13px; }
+input[type='file']::file-selector-button { margin-right: 12px; padding: 8px 14px; border: 1px solid #ddd2f1; border-radius: 8px; background: #f6f2ff; color: #5b2bbf; font-weight: 700; cursor: pointer; }
+.order-action-form { display: grid; gap: 14px; width: min(520px, 100%); margin: 16px 0; text-align: left; }
+.order-action-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
+.order-action-form input:not([type='file']) { width: 100%; min-width: 0; }
+.order-action-form button { justify-self: start; }
+/* A search box inside its own frame must not get a second frame or extra padding. */
+:where(.header-search, .mobile-search, .search, .product-search, .track-search) input { padding: 0 2px; border-radius: 0; box-shadow: none; }
+.track-search input { padding-inline: 12px; }

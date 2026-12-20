@@ -1,3 +1,5 @@
+import type { FormEvent } from 'react'
+import { phoneDigits } from '../../utils/phone'
 import PasswordInput from '../../components/PasswordInput'
 
 export default function Field({
@@ -11,6 +13,7 @@ export default function Field({
   defaultValue,
   autoComplete,
   maxLength,
+  phone,
 }: {
   label: string
   name: string
@@ -22,6 +25,7 @@ export default function Field({
   autoComplete?: string
   maxLength?: number
   onChange?: (v: string) => void
+  phone?: boolean
 }) {
   const Input = type === 'password' ? PasswordInput : 'input'
   return (
@@ -39,6 +43,10 @@ export default function Field({
         autoComplete={autoComplete}
         maxLength={maxLength}
         required={required}
+        {...(phone ? {
+          inputMode: 'numeric' as const,
+          onInput: (event: FormEvent<HTMLInputElement>) => { event.currentTarget.value = phoneDigits(event.currentTarget.value) },
+        } : {})}
         onChange={onChange ? (e) => onChange(e.target.value) : undefined}
       />
     </label>

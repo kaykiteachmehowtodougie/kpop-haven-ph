@@ -3195,3 +3195,35 @@
 /* Popup and link-style buttons match the rest */
 .preview-dialog .btn-ghost { border: 1px solid var(--line); background: white; padding: 0 20px; }
 .storefront .forgot { min-height: 32px; margin-top: 8px; font-size: 12px; }
+
+.mock-payment__code { display: block; margin: 12px auto; border-radius: 8px; }
+
+.pay-group { display: grid; gap: 10px; margin-bottom: 22px; }
+.pay-group h3 { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.pay-option { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; text-align: left; border: 1px solid var(--line); border-radius: 12px; background: white; cursor: pointer; }
+.pay-option:hover:not(:disabled) { border-color: var(--purple); }
+.pay-option[aria-pressed='true'] { border-color: var(--purple); background: var(--lavender); box-shadow: inset 0 0 0 1px var(--purple); }
+.pay-option:disabled { opacity: .55; cursor: not-allowed; }
+.pay-option i { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); background: white; }
+.pay-option[aria-pressed='true'] i { border-color: var(--purple); background: var(--purple); color: white; }
+.pay-option i svg { width: 12px; height: 12px; }
+.pay-option span { display: grid; gap: 2px; }
+.pay-option b { font-size: 15px; }
+.pay-option small { font-size: 12px; color: var(--muted); }
+.mock-payment__row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mock-payment__row input { width: 100%; min-width: 0; }
+.preview-dialog.mock-payment form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.mock-payment label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
+.mock-payment input { width: 100%; min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: white; font: inherit; font-size: 15px; font-weight: 400; }
+.mock-payment input:focus { border-color: var(--purple); }
+.confirmation-page .confirmation-card > p { font-size: 15px; }
+.receipt { margin: 28px 0 24px; padding: 6px 20px; text-align: left; border: 1px solid var(--line); border-radius: 14px; background: white; }
+.receipt > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; }
+.receipt > div + div { border-top: 1px solid var(--line); }
+.receipt dt { color: var(--muted); font-size: 13px; }
+.receipt dd { margin: 0; font-size: 14px; font-weight: 700; text-align: right; }
+.receipt dd.receipt__total { font-size: 22px; }
+.receipt > .receipt__reference { flex-direction: column; align-items: flex-start; gap: 6px; }
+.receipt__reference dd { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; font-weight: 600; text-align: left; overflow-wrap: anywhere; user-select: all; }
+.receipt__pill { display: inline-block; padding: 4px 14px; border-radius: 999px; background: #fff3c4; color: #7a5a00; font-size: 12px; }
+.receipt__pill.is-paid { background: #dcf5e3; color: #1d6b3a; }

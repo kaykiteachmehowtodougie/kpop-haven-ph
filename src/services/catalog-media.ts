@@ -22,13 +22,12 @@ export async function catalogImageUrls(assets: string[], audience: 'public' | 's
     }
   }
   const keys = [...paths]
-  for (let offset = 0; supabase && offset < keys.length; offset += 100) {
-    const { data } = await supabase.storage.from(bucket).createSignedUrls(keys.slice(offset, offset + 100), 600)
-    for (const item of data ?? []) {
-      if (item.path && item.signedUrl) {
-        urls.set('storage:' + item.path, item.signedUrl)
-        signedUrls.set(audience + ':' + item.path, { url: item.signedUrl, refreshAfter: now + 8 * 60_000 })
-      }
+  const batches = supabase ? Array.from({ length: Math.ceil(keys.length / 100) }, (_, index) => keys.slice(index * 100, index * 100 + 100)) : []
+  const signed = await Promise.all(batches.map((batch) => supabase!.storage.from(bucket).createSignedUrls(batch, 600)))
+  for (const item of signed.flatMap((response) => response.data ?? [])) {
+    if (item.path && item.signedUrl) {
+      urls.set('storage:' + item.path, item.signedUrl)
+      signedUrls.set(audience + ':' + item.path, { url: item.signedUrl, refreshAfter: now + 8 * 60_000 })
     }
   }
   return urls

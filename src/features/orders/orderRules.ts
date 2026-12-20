@@ -6,7 +6,7 @@ export function isElectronic(method: PaymentMethod): method is (typeof electroni
 }
 
 export function paymentLabel(method: PaymentMethod) {
-  return { gcash: 'GCash', maya: 'Maya', bank_transfer: 'Bank transfer', cod: 'Cash on delivery', cash_pickup: 'Cash on pickup' }[method]
+  return { gcash: 'GCash', maya: 'Maya', bank_transfer: 'Debit or credit card', cod: 'Cash on delivery', cash_pickup: 'Cash on pickup' }[method]
 }
 
 export function orderStatus(value: string) {

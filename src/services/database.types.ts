@@ -1974,6 +1974,10 @@ export type Database = {
           }
           "Returns": undefined
         }
+        "read_delivery_areas": {
+          "Args": never
+          "Returns": Json
+        }
         "read_staff_accounts": {
           "Args": never
           "Returns": Json
@@ -2014,6 +2018,24 @@ export type Database = {
             "p_revision": number
             "p_method": Database['public']['Enums']["fulfillment_method"]
             "p_payment": Database['public']['Enums']["payment_method"]
+            "p_address"?: string
+            "p_branch"?: string
+            "p_date"?: string
+            "p_voucher"?: string
+            "p_name"?: string
+            "p_phone"?: string
+            "p_notes"?: string
+          }
+          "Returns": string
+        }
+        "submit_paid_checkout": {
+          "Args": {
+            "p_request": string
+            "p_expected": string
+            "p_revision": number
+            "p_method": Database['public']['Enums']["fulfillment_method"]
+            "p_payment": Database['public']['Enums']["payment_method"]
+            "p_reference": string
             "p_address"?: string
             "p_branch"?: string
             "p_date"?: string

@@ -32,7 +32,8 @@ function StorefrontStateProvider({ guestBag, setGuestBag, customer, children }: 
 }) {
   const connected = appMode === 'connected'
   const accountBag = useCustomerBag(connected && customer, guestBag, () => setGuestBag([]))
-  const bag = connected && customer ? accountBag.lines : guestBag
+  // Only signed-in customers have a bag; a guest bag left from before is merged when they sign in.
+  const bag = connected && customer ? accountBag.lines : []
   const reviewInputs = JSON.stringify(bag.map(({ variantId, quantity }) => ({ variantId, quantity })))
   const [review, setReview] = useState<{ key: string; rows?: Awaited<ReturnType<typeof reviewStorefrontBag>> }>()
   const [reviewAttempt, setReviewAttempt] = useState(0)
@@ -76,8 +77,8 @@ function StorefrontStateProvider({ guestBag, setGuestBag, customer, children }: 
 
   function add(product: Product, quantity = 1, variantId = (product.variants.find((variant) => variant.available !== false) ?? product.variants[0]).id,
     onSaved?: () => void) {
-    if (catalog.catalogStale) return false
-    if (customer && connected && (accountBag.bagBusy || accountBag.bagRevision == null)) {
+    if (!customer || catalog.catalogStale) return false
+    if (connected && (accountBag.bagBusy || accountBag.bagRevision == null)) {
       showToast('Your bag is updating. Try again shortly.')
       return false
     }
@@ -94,26 +95,19 @@ function StorefrontStateProvider({ guestBag, setGuestBag, customer, children }: 
       showToast(`${product.name} added to your bag`)
       onSaved?.()
     }
-    if (customer && connected) accountBag.setBag(next, added)
-    else {
-      setGuestBag(next)
-      added()
-    }
+    if (connected) accountBag.setBag(next, added)
+    else added()
     return true
   }
 
   function update(line: BagLine, quantity: number, onSaved?: () => void) {
     const next = (current: BagLine[]) => setQuantity(current, line.productId, line.variantId, quantity, lookup)
     if (connected && customer) accountBag.setBag(next, onSaved)
-    else {
-      setGuestBag(next)
-      onSaved?.()
-    }
   }
 
   return (
     <storefrontContext.Provider value={{
-      ...catalog, bag, items, count, subtotal, add, update, wishlist,
+      ...catalog, bag, items, count, subtotal, add, update, wishlist, canShop: customer,
       bagRevision: accountBag.bagRevision, bagBusy: connected && customer && accountBag.bagBusy,
       bagError: accountBag.bagError, bagReview: review?.key === reviewInputs ? review.rows : undefined,
       reviewError: review?.key === reviewInputs && !review.rows,

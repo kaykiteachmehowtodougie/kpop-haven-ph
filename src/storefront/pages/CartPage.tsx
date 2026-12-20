@@ -1,5 +1,5 @@
 import Skeleton from '../../admin/components/Skeleton'
-import { ArrowLeft, ArrowRight, Heart, Minus, Plus, ShieldCheck, ShoppingBag, TicketPercent, Trash2, User } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Heart, Minus, Plus, ShoppingBag, TicketPercent, Trash2 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { money } from '../../utils/money'
 import { usePageTitle } from '../../hooks/usePageTitle'
@@ -126,15 +126,11 @@ export default function CartPage() {
             <span>Estimated total</span>
             <b>{catalogStale ? 'Pending refresh' : money(activeSubtotal)}</b>
           </div>
-          <p className="login-note"><User size={15} /> A verified customer account is required to place an order.</p>
           {connected && !ready && !bagBusy && !bagError && !reviewError && <p role="status">
             {catalogStale ? 'Refresh the catalog to review availability.' : bagReview ? 'Review the unavailable items and quantities before checkout.' : 'Checking price and availability…'}
           </p>}
           {connected && !ready ? <Button className="full" disabled>Continue to checkout <ArrowRight size={16} /></Button>
             : <Link className="btn full" to="/checkout">Continue to checkout <ArrowRight size={16} /></Link>}
-          <small>
-            <ShieldCheck size={13} /> Stock and prices are checked again before placing the order.
-          </small>
         </aside>
       </div>
     </div>

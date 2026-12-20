@@ -3,6 +3,8 @@ import { pageCache } from '../../services/page-cache'
 import { CatalogWorkspaceError, readCatalogWorkspace, type CatalogWorkspace } from './catalog-api'
 
 const focusRefreshMs = 30_000
+// The whole catalog is large, so a background tab does not poll and a visible one polls rarely.
+const pollMs = 5 * 60_000
 
 export function useCatalogWorkspace(connected: boolean, administrator: boolean) {
   const [catalog, setCatalog] = useState<CatalogWorkspace | undefined>(() => connected
@@ -38,7 +40,7 @@ export function useCatalogWorkspace(connected: boolean, administrator: boolean) 
     const onFocus = () => { if (Date.now() - lastStart >= focusRefreshMs) load() }
     load()
     window.addEventListener('focus', onFocus)
-    const interval = window.setInterval(load, 60_000)
+    const interval = window.setInterval(() => { if (!document.hidden) load() }, pollMs)
     return () => {
       active?.abort()
       window.removeEventListener('focus', onFocus)

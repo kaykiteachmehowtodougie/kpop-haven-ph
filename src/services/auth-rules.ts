@@ -66,7 +66,9 @@ export function safeReturn(value: string | null, workspace = false) {
   if (!value || !value.startsWith('/') || value.startsWith('//') || /[\\\s#]/.test(value)) return fallback
 
   const [path, query] = value.split('?')
-  return allowed.has(path) ? path + (query && !query.includes('#') ? '?' + query : '') : fallback
+  // A shopper asked to sign in from the shop or a product page goes back there.
+  const browsing = !workspace && (path === '/' || path === '/shop' || /^\/products\/[\w-]+$/.test(path))
+  return allowed.has(path) || browsing ? path + (query && !query.includes('#') ? '?' + query : '') : fallback
 }
 
 export type AccessRole = 'customer' | 'staff' | 'admin' | 'restricted' | 'unverified'

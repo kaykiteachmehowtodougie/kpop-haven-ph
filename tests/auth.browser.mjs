@@ -467,7 +467,9 @@ function mock(request) {
     return [200, { key: 'a'.repeat(32), cart, subtotal: cart.reduce((sum, line) => sum + line.quantity * line.price_centavos, 0),
       branch_name: 'Bacolod', discount: 0, shipping: 0, payment_methods: ['gcash', 'cash_pickup'], voucher_snapshot: null }]
   }
-  if (path.endsWith('/submit_checkout')) {
+  // The order stays unpaid here so that the proof upload steps below still run.
+  if (path.endsWith('/submit_paid_checkout')) assert.equal(fields.p_reference, 'DEVREF123456')
+  if (path.endsWith('/submit_checkout') || path.endsWith('/submit_paid_checkout')) {
     if (!orderingEnabled) return [403, { code: '42501', message: 'Ordering is unavailable for this account.' }]
     assert.equal(fields.p_expected, 'a'.repeat(32))
     assert.equal(fields.p_payment, 'gcash')
@@ -563,6 +565,7 @@ function mock(request) {
     assert.equal(url.searchParams.get('customer_id'), 'eq.' + person.id)
     return [200, addresses]
   }
+  if (path.endsWith('/read_delivery_areas')) return [200, [{ city: 'Fixture City', province: 'Fixture Province', postalCode: '1100' }]]
   if (path.endsWith('/save_customer_address')) {
     const editing = addresses.find((row) => row.id === fields.p_address)
     const id = editing?.id ?? 'de100000-0000-4000-8100-' + String(++addressSequence).padStart(12, '0')
@@ -645,7 +648,14 @@ try {
   socket.onmessage = ({ data }) => {
     const message = JSON.parse(data)
     if (message.method === 'Fetch.requestPaused') {
-      void call('Fetch.failRequest', { requestId: message.params.requestId, errorReason: 'BlockedByClient' }).catch(() => {})
+      const { requestId, request } = message.params
+      // Street lookup is answered from a fixture; every other outside request stays blocked.
+      const reply = request.url.startsWith('https://photon.komoot.io/api/')
+        ? call('Fetch.fulfillRequest', { requestId, responseCode: 200,
+          responseHeaders: [{ name: 'Access-Control-Allow-Origin', value: '*' }, { name: 'Content-Type', value: 'application/json' }],
+          body: Buffer.from(JSON.stringify({ features: [{ properties: { type: 'street', name: 'Fixture Street', city: 'Fixture City' } }] })).toString('base64') })
+        : call('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' })
+      void reply.catch(() => {})
     }
     if (!message.id) return
     const handler = pending.get(message.id)
@@ -693,7 +703,7 @@ try {
   }
   const payWithMock = async () => {
     await text('Pay with')
-    await field('.mock-payment input', '09170000001')
+    await field('.mock-payment input', 'devref123456')
     await evaluate('document.querySelector(".mock-payment button[type=submit]").click()')
   }
   const button = async (label) => {
@@ -748,7 +758,8 @@ try {
   await expect('document.activeElement !== document.body')
   await field('input[name=name]', 'Development Test Fan')
   await field('input[name=email]', 'new@browser.example.invalid')
-  await field('input[name=phone]', '09170000003')
+  await field('input[name=phone]', '+63 917-000-0003 99')
+  await expect('document.querySelector("input[name=phone]").value === "09170000003"')
   await field('input[name=password]', testPassword)
   await field('input[name=confirmation]', 'another-fixture-password')
   await button('Create account')
@@ -797,14 +808,15 @@ try {
   await button('Second version')
   await text('₱990')
   await expect(`document.querySelector('.buy-row button[disabled]') && document.body.innerText.includes('Currently unavailable')`)
+  // Guests can browse but not add to a bag.
   await open('/shop')
   await button('Quick add')
-  await screenshot('quick-add')
+  await route('/login')
+  await open('/products/' + listingId)
   await button('Add to bag')
+  await route('/login')
   await open('/cart')
-  await text('Almost yours')
-  const bagBefore = await evaluate('JSON.stringify(Object.entries(localStorage).filter(([key]) => /bag/.test(key)))')
-  assert.notEqual(bagBefore, '[]')
+  await text('Your bag is waiting')
 
   await open('/login?next=/account/profile')
   await login('a')
@@ -823,13 +835,23 @@ try {
   async function addAddress(label) {
     await button('Add address')
     for (const [placeholder, value] of Object.entries({
-      Home: label, 'Full name': 'Browser Address Fixture', '+63': '09170000001',
-      'House number, street, barangay': 'Fixture Street', 'Quezon City': 'Fixture City',
-      'Metro Manila': 'Fixture Province', 1100: '1100',
+      Home: label, 'Full name': 'Browser Address Fixture', '09XXXXXXXXX': '09170000001',
+      'House number, street, barangay': 'Fixture Street',
     })) await field('input[placeholder=' + JSON.stringify(placeholder) + ']', value)
+    await expect(`!!document.querySelector('.address-form select option[value="Fixture City"]')`)
+    await evaluate(`(() => { const select = document.querySelector('.address-form select'); select.value = 'Fixture City'; select.dispatchEvent(new Event('change', { bubbles: true })) })()`)
     await button('Save address')
     await text(label)
   }
+  await button('Add address')
+  for (const [placeholder, value] of Object.entries({
+    Home: 'Unknown', 'Full name': 'Browser Address Fixture', '09XXXXXXXXX': '09170000001', 'House number, street, barangay': 'asdad',
+  })) await field('input[placeholder=' + JSON.stringify(placeholder) + ']', value)
+  await expect(`!!document.querySelector('.address-form select option[value="Fixture City"]')`)
+  await field('.address-form select', 'Fixture City')
+  await button('Save address')
+  await text('Choose a street from the suggestions')
+  await button('Cancel')
   await addAddress('Fixture Home')
   await text('Fixture Home · Default')
   await addAddress('Fixture Office')
@@ -842,6 +864,11 @@ try {
   await addressAction('Fixture Office Edited', 'Remove')
   await text('Fixture Home · Default')
 
+  await open('/shop')
+  await button('Quick add')
+  await screenshot('quick-add')
+  await button('Add to bag')
+  await expect(`!!document.querySelector('.cart-button[aria-label="Shopping bag, 1 items"]')`)
   await open('/cart')
   await text('1 item(s) saved to your account.')
   await open('/products/' + listingId)
@@ -939,6 +966,11 @@ try {
   await button('Submit payment proof')
   await text('Payment proof is awaiting administrator review')
   const catalogBeforeWorkspace = visits.filter((request) => request.endsWith('/read_catalog_workspace')).length
+  // The customer's sign-in does not carry into the staff portal.
+  await open('/admin/orders')
+  await route('/admin/login')
+  await login('a')
+  await text('This account does not have workspace access')
   await open('/admin/orders')
   await text('This account does not have access to this area')
   await open('/admin/customers')
@@ -953,6 +985,9 @@ try {
   await text('This account does not have access to this area')
   await button('Sign out')
   await route('/admin/login')
+  // Signing out of the staff portal leaves the customer signed in.
+  await open('/account/orders')
+  await text('KPH-FICTIONAL-P8')
   await open('/admin/supplier-payments')
   await route('/admin/login')
   await expect(`new URLSearchParams(location.search).get('next') === '/admin' && !document.querySelector('.app-shell')`,
@@ -1390,6 +1425,8 @@ try {
   await expect(`!document.querySelector('.app-shell')`)
   await button('Sign out')
 
+  await open('/account')
+  await button('Sign out')
   await open('/login?next=//example.invalid')
   await login('b')
   await route('/account')

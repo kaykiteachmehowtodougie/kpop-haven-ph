@@ -34,6 +34,8 @@ test('login redirects stay on allowlisted routes for the matching surface', () =
   assert.equal(safeReturn('/checkout'), '/checkout')
   assert.equal(safeReturn('/admin/orders?order=sample', true), '/admin/orders?order=sample')
   assert.equal(safeReturn('/admin/orders'), '/account')
+  assert.equal(safeReturn('/products/sample-1'), '/products/sample-1')
+  assert.equal(safeReturn('/products/a/b'), '/account')
   assert.equal(safeReturn('/account', true), '/admin')
   for (const invalid of ['//example.com', 'https://example.com', '/\\example.com', '/login?next=/checkout', '/%2fexample.com']) {
     assert.equal(safeReturn(invalid), '/account')

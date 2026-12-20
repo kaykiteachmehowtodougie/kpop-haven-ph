@@ -2,6 +2,7 @@ import { Check, CircleAlert, User } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import type { CustomerProfile } from '../StorefrontContext'
 import Button from '../components/Button'
+import { phoneDigits } from '../../utils/phone'
 
 export default function ProfileEditor({
   profile,
@@ -102,11 +103,11 @@ export default function ProfileEditor({
           <input
             name="phone"
             autoComplete="tel"
-            inputMode="tel"
+            inputMode="numeric"
             disabled={busy}
             aria-invalid={invalid === 'phone'} aria-describedby={invalid === 'phone' ? errorId : undefined}
             value={draft.phone}
-            onChange={(event) => updateField('phone', event.target.value)}
+            onChange={(event) => updateField('phone', phoneDigits(event.target.value))}
           />
         </label>
         <label className="field">

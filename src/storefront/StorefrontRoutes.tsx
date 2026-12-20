@@ -1,4 +1,4 @@
-import { lazy } from 'react'
+import { lazy, useEffect } from 'react'
 import { Route, Routes } from 'react-router'
 import NotFoundPage from '../components/NotFoundPage'
 import StorefrontLayout from '../layouts/StorefrontLayout'
@@ -13,13 +13,25 @@ import ProductPage from './pages/ProductPage'
 import ShopPage from './pages/ShopPage'
 import StorefrontHome from './pages/StorefrontHome'
 
-const ConnectedOrderHistory = lazy(() => import('./account/ConnectedOrderHistory'))
-const ConnectedCheckoutPage = lazy(() => import('./pages/ConnectedCheckoutPage'))
-const ConnectedConfirmationPage = lazy(() => import('./pages/ConnectedConfirmationPage'))
-const ConnectedPaymentPage = lazy(() => import('./pages/ConnectedPaymentPage'))
-const ConnectedTrackingPage = lazy(() => import('./pages/ConnectedTrackingPage'))
+const loadConnectedOrderHistory = () => import('./account/ConnectedOrderHistory')
+const ConnectedOrderHistory = lazy(loadConnectedOrderHistory)
+const loadConnectedCheckoutPage = () => import('./pages/ConnectedCheckoutPage')
+const ConnectedCheckoutPage = lazy(loadConnectedCheckoutPage)
+const loadConnectedConfirmationPage = () => import('./pages/ConnectedConfirmationPage')
+const ConnectedConfirmationPage = lazy(loadConnectedConfirmationPage)
+const loadConnectedPaymentPage = () => import('./pages/ConnectedPaymentPage')
+const ConnectedPaymentPage = lazy(loadConnectedPaymentPage)
+const loadConnectedTrackingPage = () => import('./pages/ConnectedTrackingPage')
+const ConnectedTrackingPage = lazy(loadConnectedTrackingPage)
 
 export default function StorefrontRoutes() {
+  // Once the first page is up, fetch the rest so opening them does not wait.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      for (const load of [loadConnectedOrderHistory, loadConnectedCheckoutPage, loadConnectedConfirmationPage, loadConnectedPaymentPage, loadConnectedTrackingPage]) void load().catch(() => {})
+    }, 1500)
+    return () => clearTimeout(timer)
+  }, [])
   return <Routes>
     <Route path="auth/callback" element={<div className="storefront"><main><AuthCallbackPage /></main></div>} />
     <Route element={<StorefrontLayout />}>

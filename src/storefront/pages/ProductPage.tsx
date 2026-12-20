@@ -14,7 +14,7 @@ import { useAuth } from '../../services/auth-context'
 function ProductDetails({ product }: { product: Product }) {
   usePageTitle(product.name)
   const navigate = useNavigate()
-  const { add, bag, bagBusy, bagError, catalogStale, wishlist, toggleWishlist } = useStorefront()
+  const { add, canShop, bag, bagBusy, bagError, catalogStale, wishlist, toggleWishlist } = useStorefront()
   const { state } = useLocation()
   const { access, previousAccess } = useAuth()
   const accountBag = (access ?? previousAccess)?.role === 'customer'
@@ -39,6 +39,8 @@ function ProductDetails({ product }: { product: Product }) {
     setQty(1)
     setAdded(false)
   }
+  // Guests can browse; ordering needs a customer sign-in, which returns here.
+  const signIn = () => navigate('/login?next=' + encodeURIComponent('/products/' + product.id))
   return (
     <div className="detail-page content-section">
       <Link className="breadcrumb" to={backToShop}>
@@ -109,13 +111,17 @@ function ProductDetails({ product }: { product: Product }) {
               variant="secondary"
               disabled={buyingUnavailable}
               onClick={() => {
-                setAdded(add(product, selectedQuantity, variant.id))
+                if (!canShop) signIn()
+                else setAdded(add(product, selectedQuantity, variant.id))
               }}
             >
               <ShoppingBag size={17} />
               {catalogStale ? 'Availability unconfirmed' : inStock ? remaining ? 'Add to bag' : 'In bag' : product.preorder ? 'Pre-order' : 'Sold out'}
             </Button>
-            <Button disabled={buyingUnavailable} onClick={() => setAdded(add(product, selectedQuantity, variant.id, () => navigate('/checkout')))}>
+            <Button disabled={buyingUnavailable} onClick={() => {
+              if (!canShop) signIn()
+              else setAdded(add(product, selectedQuantity, variant.id, () => navigate('/checkout')))
+            }}>
               Buy now <ArrowRight size={16} />
             </Button>
           </div>

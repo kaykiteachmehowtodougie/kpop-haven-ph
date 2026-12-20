@@ -7,6 +7,8 @@ import { useAuth } from '../../services/auth-context'
 import { orderingUnavailable, readCheckoutOptions, type CheckoutMethod, type CheckoutOptions } from '../../services/checkout'
 import { useStorefront, type SavedAddress } from '../StorefrontContext'
 import AddressBook from '../account/AddressBook'
+import { phoneDigits } from '../../utils/phone'
+import { pageCache } from '../../services/page-cache'
 import { readAddresses, saveAddress } from '../account/ConnectedAccount'
 import { recoverOrder, saveAttempt } from '../checkout/checkout-request'
 import ConnectedCheckoutSummary from '../checkout/ConnectedCheckoutSummary'
@@ -19,7 +21,7 @@ export default function ConnectedCheckoutPage() {
   const { bag, bagRevision, bagBusy, bagReview, selection, setSelection, voucher, setVoucher, retryBag, reviewError } = useStorefront()
   const customer = access?.customerId
   const identity = session?.user.id
-  const [data, setData] = useState<{ options: CheckoutOptions; addresses: SavedAddress[] }>()
+  const [data, setData] = useState(() => pageCache.get('checkout:' + customer) as { options: CheckoutOptions; addresses: SavedAddress[] } | undefined)
   const [loadFailed, setLoadFailed] = useState(false)
   const [reload, setReload] = useState(0)
   const [method, setMethod] = useState<CheckoutMethod>(selection?.method ?? 'delivery')
@@ -38,7 +40,7 @@ export default function ConnectedCheckoutPage() {
     if (!customer) return
     const controller = new AbortController()
     void Promise.all([readCheckoutOptions(controller.signal), readAddresses(customer, controller.signal)]).then(
-      ([options, addresses]) => { if (!controller.signal.aborted) { setData({ options, addresses }); setLoadFailed(false) } },
+      ([options, addresses]) => { if (!controller.signal.aborted) { pageCache.set('checkout:' + customer, { options, addresses }); setData({ options, addresses }); setLoadFailed(false) } },
       () => { if (!controller.signal.aborted) setLoadFailed(true) },
     )
     return () => controller.abort()
@@ -119,7 +121,7 @@ export default function ConnectedCheckoutPage() {
             </> : <>
               <div className="field-grid">
                 <label className="field"><span>Recipient name</span><input required value={name ?? data.options.recipient} onChange={(event) => setName(event.target.value)} /></label>
-                <label className="field"><span>Mobile number</span><input required type="tel" value={phone ?? data.options.phone ?? ''} onChange={(event) => setPhone(event.target.value)} /></label>
+                <label className="field"><span>Mobile number</span><input required type="tel" inputMode="numeric" value={phone ?? data.options.phone ?? ''} onChange={(event) => setPhone(phoneDigits(event.target.value))} /></label>
               </div>
               <label className="field"><span>Store branch</span>
                 <select value={branch} onChange={(event) => { setIssue(''); setBranch(event.target.value) }} required>

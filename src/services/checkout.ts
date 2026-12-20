@@ -86,10 +86,12 @@ export async function reviewCheckout(options: CheckoutSelection, signal: AbortSi
   return data as CheckoutQuote
 }
 
-export async function submitCheckout(options: CheckoutSelection, expected: string, request: string) {
-  const { data, error } = await client().rpc('submit_checkout', {
-    ...args(options), p_expected: expected, p_request: request,
-  })
+export async function submitCheckout(options: CheckoutSelection, expected: string, request: string, reference?: string) {
+  const values = { ...args(options), p_expected: expected, p_request: request }
+  // A reference means the customer paid online; without one the order is paid on delivery or pickup.
+  const { data, error } = reference
+    ? await client().rpc('submit_paid_checkout', { ...values, p_reference: reference })
+    : await client().rpc('submit_checkout', values)
   if (error || !data) throw error ?? new Error('Order response was interrupted.')
   return data
 }

@@ -53,6 +53,7 @@ export default function HelpPage() {
             </div>
           ))}
           <Link to="/track-order">Track an order</Link>
+          <p><small>Street suggestions use map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>.</small></p>
         </section>
       </div>
     </div>

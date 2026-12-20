@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import OrderContents from '../../features/orders/OrderContents'
 import { canSubmitProof, isElectronic, orderDate, orderStatus } from '../../features/orders/orderRules'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { pageCache } from '../../services/page-cache'
 import { useAuth } from '../../services/auth-context'
 import { checkoutError } from '../../services/checkout'
 import { orderClient, privateUploadPath, readOrderDetail, uploadOrderFile, type OrderDetail } from '../../services/orders'
@@ -17,7 +18,7 @@ function UploadEvidence({ subject, payment, done }: { subject: string; payment: 
   const busy = useRef(false)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
-  return <form className="profile-form" onSubmit={async (event) => {
+  return <form className="profile-form order-action-form" onSubmit={async (event) => {
     event.preventDefault()
     if (busy.current || !file || !session) return
     const reference = String(new FormData(event.currentTarget).get('reference') ?? '').trim()
@@ -86,7 +87,7 @@ function CustomerOrderActions({ order, reload }: { order: OrderDetail; reload: (
     {order.claims.map((entry) => <p key={entry.id}>Return request: {orderStatus(entry.state)} · {entry.evidence.length} attachment(s)</p>)}
     {order.refunds.map((entry) => <p key={entry.id}>Refund {money(entry.amount_centavos / 100)} · {orderStatus(entry.state)}</p>)}
     {claim && <UploadEvidence key={claim.id + claim.evidence.length} subject={claim.id} payment={false} done={reload} />}
-    {action && <form className="profile-form" onSubmit={async (event) => {
+    {action && <form className="profile-form order-action-form" onSubmit={async (event) => {
       event.preventDefault()
       if (busy) return
       const reason = String(new FormData(event.currentTarget).get('reason') ?? '').trim()
@@ -113,16 +114,22 @@ export default function ConnectedTrackingPage() {
   const key = params.get('order') ?? ''
   const [draft, setDraft] = useState<{ key: string; text: string }>()
   const [revision, setRevision] = useState(0)
-  const [result, setResult] = useState<{ key: string; revision: number; order?: OrderDetail | null; error?: boolean }>()
+  const [result, setResult] = useState<{ key: string; revision: number; order?: OrderDetail | null; error?: boolean } | undefined>(() => {
+    const saved = pageCache.get('my-order:' + key) as OrderDetail | undefined
+    return saved && { key, revision: -1, order: saved }
+  })
   useEffect(() => {
     if (!key) return
     const controller = new AbortController()
     void readOrderDetail(key, false, controller.signal).then((order) => {
-      if (!controller.signal.aborted) setResult({ key, revision, order })
+      if (controller.signal.aborted) return
+      if (order) pageCache.set('my-order:' + key, order)
+      setResult({ key, revision, order })
     }).catch(() => { if (!controller.signal.aborted) setResult({ key, revision, error: true }) })
     return () => controller.abort()
   }, [key, revision])
-  const current = result?.key === key && result.revision === revision ? result : undefined
+  // The order stays on screen while it is read again after an action.
+  const current = result?.key === key && (result.revision === revision || result.order) ? result : undefined
   const order = current?.order
   return <div className="tracking-page content-section">
     <div className="tracking-hero">

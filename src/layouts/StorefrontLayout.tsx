@@ -1,6 +1,7 @@
 import { useEffect, Suspense } from 'react'
 import { Check } from 'lucide-react'
 import { Outlet, useLocation } from 'react-router'
+import Skeleton from '../admin/components/Skeleton'
 import StorefrontHeader from '../storefront/components/StorefrontHeader'
 import StorefrontFooter from '../storefront/components/StorefrontFooter'
 import { StorefrontProvider } from '../storefront/StorefrontProvider'
@@ -24,7 +25,7 @@ function StorefrontShell() {
       <a className="skip-link" href="#main-content">Skip to content</a>
       {!standalone && <StorefrontHeader key={pathname} />}
       <main id="main-content" tabIndex={-1}>
-        <Suspense fallback={<p className="content-section spinner-text" role="status">Loading page…</p>}><Outlet /></Suspense>
+        <Suspense fallback={<div className="content-section"><Skeleton label="Loading page…" /></div>}><Outlet /></Suspense>
       </main>
       {!standalone && !inCheckout && <StorefrontFooter />}
       <div role="status" aria-live="polite">

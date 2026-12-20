@@ -38,6 +38,7 @@ export type StorefrontState = {
   add: (product: Product, quantity?: number, variantId?: string, onSaved?: () => void) => boolean
   update: (line: BagLine, quantity: number) => void
   wishlist: string[]
+  canShop: boolean
   toggleWishlist: (id: string) => void
   moveToWishlist: (line: BagLine) => void
   removeUnavailableWishlist: () => void

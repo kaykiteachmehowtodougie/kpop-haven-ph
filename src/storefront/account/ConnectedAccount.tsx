@@ -73,7 +73,7 @@ export async function saveAddress({ id, label, isDefault, ...fields }: SavedAddr
 }
 
 export function ConnectedAddresses({ customerId }: { customerId: string }) {
-  const [addresses, setAddresses] = useState<SavedAddress[]>()
+  const [addresses, setAddresses] = useState(() => pageCache.get('addresses:' + customerId) as SavedAddress[] | undefined)
   const [failed, setFailed] = useState(false)
   const [stale, setStale] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -87,6 +87,8 @@ export function ConnectedAddresses({ customerId }: { customerId: string }) {
     }, () => { if (!cancel.signal.aborted) setFailed(true) })
     return () => cancel.abort()
   }, [customerId, attempt])
+
+  useEffect(() => { if (addresses) pageCache.set('addresses:' + customerId, addresses) }, [addresses, customerId])
 
   async function refresh() {
     // A successful mutation stays successful if the subsequent read is interrupted.

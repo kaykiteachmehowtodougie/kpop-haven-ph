@@ -2,6 +2,7 @@ import { Activity, type ReactNode } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router'
 import { useAuth } from './auth-context'
 import { canEnter, safeReturn } from './auth-rules'
+import Skeleton from '../admin/components/Skeleton'
 
 export function AccessMessage({ title, message, workspace = false, retry = false }: { title: string; message: string; workspace?: boolean; retry?: boolean }) {
   const { refreshAccess, signOut, session } = useAuth()
@@ -30,7 +31,7 @@ export function RouteAccess({ workspace = false }: { workspace?: boolean }) {
   const rechecking = auth.status === 'loading' || auth.status === 'unavailable'
   const preserve = rechecking && auth.previousAccess && canEnter(auth.previousAccess.role, workspace)
   let feedback: ReactNode
-  if (auth.status === 'loading') feedback = <p className="content-section" role="status">Checking your session…</p>
+  if (auth.status === 'loading') feedback = <div className="content-section"><Skeleton label="Checking your session…" /></div>
   else if (auth.status === 'unavailable') feedback = <AccessMessage workspace={workspace} retry title="Sign-in unavailable"
     message="Connection or account access could not be verified. Check the site configuration or try again." />
   else if (!permitted) feedback = <AccessMessage workspace={workspace} title="Access unavailable"

@@ -76,7 +76,7 @@ export default function ConnectedAuthPage({ register = false }: { register?: boo
       {register && <Field label="Full name" name="name" autoComplete="name" maxLength={100} />}
       <Field label="Email address" name="email" type="email" autoComplete="email" value={email}
         onChange={setEmail} />
-      {register && <Field label="Mobile number" name="phone" type="tel" autoComplete="tel" maxLength={30} />}
+      {register && <Field label="Mobile number" name="phone" type="tel" autoComplete="tel" placeholder="09XXXXXXXXX" phone />}
       <Field label="Password" name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'}
         placeholder={register ? 'At least 10 characters' : undefined} />
       {register && <Field label="Confirm password" name="confirmation" type="password" autoComplete="new-password" />}

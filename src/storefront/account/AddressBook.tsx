@@ -1,5 +1,8 @@
 import { CircleAlert, MapPin } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { phoneDigits } from '../../utils/phone'
+import { isSuggested, searchStreets } from '../../services/street-search'
+import { readDeliveryAreas, type DeliveryArea } from '../../services/delivery-areas'
 import type { SavedAddress } from '../StorefrontContext'
 import Button from '../components/Button'
 
@@ -30,6 +33,44 @@ export default function AddressBook({
   const [editing, setEditing] = useState<SavedAddress | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [areas, setAreas] = useState<DeliveryArea[]>()
+  const [areasFailed, setAreasFailed] = useState(false)
+  const formOpen = editing !== null
+
+  useEffect(() => {
+    if (!formOpen) return
+    let current = true
+    setAreasFailed(false)
+    void readDeliveryAreas().then(
+      (rows) => { if (current) setAreas(rows) },
+      () => { if (current) setAreasFailed(true) },
+    )
+    return () => { current = false }
+  }, [formOpen])
+
+  // Saved addresses may differ in capitalisation from the served list.
+  const area = areas?.find((item) =>
+    item.city.toLowerCase() === editing?.city.trim().toLowerCase() &&
+    item.province.toLowerCase() === editing.province.trim().toLowerCase() &&
+    item.postalCode === editing.postalCode.trim())
+
+  const [streets, setStreets] = useState<string[]>([])
+  const offered = useRef(new Set<string>())
+  const typed = editing?.street ?? ''
+  const town = area?.city
+
+  useEffect(() => {
+    if (!town) return
+    const controller = new AbortController()
+    // Waits for a pause in typing; a failed search only means no suggestions.
+    const timer = setTimeout(() => {
+      void searchStreets(typed, town, controller.signal).then((found) => {
+        found.forEach((option) => offered.current.add(town + '|' + option))
+        setStreets(found.slice(0, 6))
+      }, () => {})
+    }, 500)
+    return () => { clearTimeout(timer); controller.abort() }
+  }, [typed, town])
 
   async function change(action: () => void | Promise<void>, close = false) {
     if (busy) return
@@ -45,7 +86,7 @@ export default function AddressBook({
     }
   }
 
-  const saveAddress = (event: FormEvent<HTMLFormElement>) => {
+  const saveAddress = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!editing) return
     const required = [
@@ -53,15 +94,35 @@ export default function AddressBook({
       editing.recipient,
       editing.phone,
       editing.street,
-      editing.city,
-      editing.province,
-      editing.postalCode,
     ]
     if (required.some((value) => !value.trim())) {
       setError('Complete all address fields before saving.')
       return
     }
-    void change(() => onSave(editing), true)
+    if (!area) {
+      setError('Choose a city or town we deliver to.')
+      return
+    }
+    if (busy) return
+    // Only streets OpenStreetMap knows in the chosen town are accepted.
+    const prefix = area.city + '|'
+    let known = isSuggested(editing.street, [...offered.current].filter((item) => item.startsWith(prefix)).map((item) => item.slice(prefix.length)))
+    if (!known) {
+      setBusy(true)
+      try {
+        known = isSuggested(editing.street, await searchStreets(editing.street, area.city, AbortSignal.timeout(8000)))
+      } catch {
+        setError('The street could not be checked right now. Please try again.')
+        return
+      } finally {
+        setBusy(false)
+      }
+    }
+    if (!known) {
+      setError('Choose a street from the suggestions.')
+      return
+    }
+    void change(() => onSave({ ...editing, ...area }), true)
   }
 
   return (
@@ -76,32 +137,74 @@ export default function AddressBook({
       </div>
 
       {editing ? (
-        <form className="address-form" onSubmit={saveAddress}>
+        <form className="address-form" onSubmit={(event) => void saveAddress(event)}>
           <div className="profile-editor__fields">
             {(
               [
                 ['label', 'Address label', 'Home'],
                 ['recipient', 'Recipient name', 'Full name'],
-                ['phone', 'Phone number', '+63'],
-                ['street', 'Street address', 'House number, street, barangay'],
-                ['city', 'City', 'Quezon City'],
-                ['province', 'Province / region', 'Metro Manila'],
-                ['postalCode', 'Postal code', '1100'],
+                ['phone', 'Phone number', '09XXXXXXXXX'],
               ] as const
             ).map(([field, label, placeholder]) => (
-              <label className={`field ${field === 'street' ? 'is-wide' : ''}`} key={field}>
+              <label className="field" key={field}>
                 <span>{label}</span>
                 <input
                   value={editing[field]}
+                  inputMode={field === 'phone' ? 'numeric' : undefined}
                   placeholder={placeholder}
                   onChange={(event) => {
-                    setEditing({ ...editing, [field]: event.target.value })
+                    setEditing({ ...editing, [field]: field === 'phone' ? phoneDigits(event.target.value) : event.target.value })
                     setError('')
                   }}
                 />
               </label>
             ))}
+            <label className="field">
+              <span>City / town</span>
+              <select
+                value={area?.city ?? ''}
+                disabled={!areas}
+                onChange={(event) => {
+                  const next = areas?.find((item) => item.city === event.target.value)
+                  setEditing({ ...editing, city: next?.city ?? '', province: next?.province ?? '', postalCode: next?.postalCode ?? '' })
+                  setError('')
+                }}
+              >
+                <option value="">{areas ? 'Choose a city or town' : areasFailed ? 'Not available' : 'Loading…'}</option>
+                {areas?.map((item) => <option key={item.city} value={item.city}>{item.city}</option>)}
+              </select>
+            </label>
+            <label className="field">
+              <span>Province</span>
+              <input value={area?.province ?? ''} placeholder="Filled from city" readOnly />
+            </label>
+            <label className="field">
+              <span>Postal code</span>
+              <input value={area?.postalCode ?? ''} placeholder="Filled from city" readOnly />
+            </label>
+            <label className="field is-wide">
+              <span>Street address</span>
+              <input
+                value={editing.street}
+                placeholder="House number, street, barangay"
+                list="street-suggestions"
+                autoComplete="off"
+                maxLength={200}
+                onChange={(event) => {
+                  setEditing({ ...editing, street: event.target.value })
+                  setError('')
+                }}
+              />
+              <datalist id="street-suggestions">
+                {area && streets.map((street) => <option key={street} value={street} />)}
+              </datalist>
+            </label>
           </div>
+          {areasFailed && (
+            <p className="profile-editor__message is-error" role="alert">
+              Delivery areas could not be loaded. Close this form and try again.
+            </p>
+          )}
           {error && (
             <div className="profile-editor__message is-error" role="alert">
               <CircleAlert size={16} />
