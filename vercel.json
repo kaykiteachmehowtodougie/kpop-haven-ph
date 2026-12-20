@@ -4,7 +4,6 @@
   "installCommand": "npm exec --yes --package=pnpm@10.34.10 -- pnpm install --frozen-lockfile",
   "buildCommand": "npm exec --yes --package=pnpm@10.34.10 -- pnpm run build",
   "outputDirectory": "dist",
-  "git": { "deploymentEnabled": false },
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
   "headers": [
     {
