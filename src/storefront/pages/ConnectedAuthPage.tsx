@@ -4,7 +4,6 @@ import { Link, Navigate, useSearchParams } from 'react-router'
 import { useAuth } from '../../services/auth-context'
 import { registerCustomer, requestAuthEmail, signInWithPassword } from '../../services/auth-actions'
 import { safeReturn } from '../../services/auth-rules'
-import { configuredEnvironment } from '../../services/supabase'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import Button from '../components/Button'
 import Field from '../components/Field'
@@ -19,7 +18,6 @@ export default function ConnectedAuthPage({ register = false }: { register?: boo
   const [feedback, setFeedback] = useState('')
   const [busy, setBusy] = useState(false)
   const enabled = auth.mode === 'connected'
-  const testLabel = configuredEnvironment === 'development' ? 'Development' : configuredEnvironment === 'staging' ? 'Staging' : ''
 
   if (auth.recovery) return <Navigate to="/auth/callback" replace />
   if (auth.access?.role === 'customer') return <Navigate to={next} replace />
@@ -45,10 +43,10 @@ export default function ConnectedAuthPage({ register = false }: { register?: boo
     setBusy(false)
   }
 
-  async function emailLink(resend: boolean) {
+  async function emailLink() {
     if (busy || !enabled) return
     setBusy(true)
-    setFeedback(await requestAuthEmail(email.trim(), resend))
+    setFeedback(await requestAuthEmail(email.trim()))
     setBusy(false)
   }
 
@@ -59,7 +57,7 @@ export default function ConnectedAuthPage({ register = false }: { register?: boo
         <h1>More perks.<br />Less waiting.</h1>
         <p>Manage your profile and save delivery addresses.</p>
       </div>
-      <aside><ShieldCheck /> {enabled ? `${testLabel ? testLabel + ' · ' : ''}Verified accounts` : 'Sign-in unavailable'}</aside>
+      <aside><ShieldCheck /> {enabled ? 'Verified accounts' : 'Sign-in unavailable'}</aside>
     </div>
     <form className="auth-form" onSubmit={submit}>
       <Link className="back-link" to="/cart"><ArrowLeft size={15} /> Back to bag</Link>
@@ -93,9 +91,8 @@ export default function ConnectedAuthPage({ register = false }: { register?: boo
         </Link>
       </p>
       {!register && <button type="button" className="forgot" disabled={!enabled || busy}
-        onClick={() => void emailLink(false)}>Forgot password? Send email reset link</button>}
-      <button type="button" className="forgot" disabled={!enabled || busy}
-        onClick={() => void emailLink(true)}>Resend verification email</button>
+        onClick={() => void emailLink()}>Forgot password? Send email reset link</button>}
+      {!register && <p className="auth-switch"><Link to="/admin/login">Employee login</Link></p>}
     </form>
   </div>
 }

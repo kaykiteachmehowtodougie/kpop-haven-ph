@@ -1,8 +1,9 @@
+import Skeleton from '../components/Skeleton'
 import { useCallback, useState } from 'react'
 import { money } from '../../utils/money'
 import { PageHeading } from '../components/Workspace'
 import { useAdmin } from '../context'
-import { reportDataset, ReportEnvironmentNotice } from '../reports/FinancialSummary'
+import { reportDataset } from '../reports/FinancialSummary'
 import InventoryMovements from '../reports/InventoryMovements'
 import ReportTable from '../reports/ReportTable'
 import { readInventoryReport, useReport } from '../reports/report-api'
@@ -12,16 +13,15 @@ export default function ConnectedInventoryReport() {
   const { catalog, availableBranches } = useAdmin()
   const [branchId, setBranchId] = useState('')
   const load = useCallback((signal: AbortSignal) => readInventoryReport(undefined, signal), [])
-  const report = useReport(load)
+  const report = useReport(load, true, 'inventory-report')
   const data = report.data
   const rows = data?.rows.filter((row) => !branchId || row.branch_id === branchId)
   const summary = data && rows && inventorySummary(rows, data.low_stock_threshold)
   const selection = availableBranches.filter((branch) => !branchId || catalog?.branchIds[branch] === branchId)
-  const dataset = data && reportDataset(data.environment)
+  const dataset = data && reportDataset
   const stockColumns = ['Product', 'Group', 'Category', ...selection, 'On hand', 'Reserved', 'Available', 'Estimated Retail Stock Value (PHP)']
   return <>
     <PageHeading title="Inventory report" description="Current stock by branch. Branch columns show available units." />
-    {data && <ReportEnvironmentNotice environment={data.environment} />}
     <section className="product-filter-bar panel" aria-label="Inventory report filters">
       <label><span>Branch</span><select value={branchId} onChange={(event) => setBranchId(event.target.value)}>
         <option value="">All branches</option>
@@ -29,7 +29,7 @@ export default function ConnectedInventoryReport() {
       </select></label>
     </section>
     {!data && (report.error ? <p role="alert">Inventory report unavailable. <button type="button" onClick={report.retry}>Retry</button></p>
-      : <p role="status">Loading inventory report…</p>)}
+      : <Skeleton label="Loading inventory report…" />)}
     {data && rows && summary && dataset && <>
       <section className="workspace-tools"><div className="management-summary">
         <strong>{money(summary.retailCentavos / 100)}</strong><span>Estimated Retail Stock Value · On hand at current selling prices</span>

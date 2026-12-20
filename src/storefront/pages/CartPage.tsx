@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowRight, CircleAlert, Heart, Minus, Plus, ShieldCheck, ShoppingBag, TicketPercent, Trash2, User } from 'lucide-react'
+import Skeleton from '../../admin/components/Skeleton'
+import { ArrowLeft, ArrowRight, Heart, Minus, Plus, ShieldCheck, ShoppingBag, TicketPercent, Trash2, User } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { money } from '../../utils/money'
 import { usePageTitle } from '../../hooks/usePageTitle'
@@ -6,7 +7,6 @@ import { appMode } from '../../services/supabase'
 import { useAuth } from '../../services/auth-context'
 import { useStorefront } from '../StorefrontContext'
 import Button from '../components/Button'
-import { previewRules, voucherDiscount } from '../../features/checkout/preview'
 import Empty from '../components/Empty'
 import CatalogStatus from '../components/CatalogStatus'
 
@@ -14,14 +14,13 @@ export default function CartPage() {
   usePageTitle('Shopping bag')
   const navigate = useNavigate()
   const { access, previousAccess } = useAuth()
-  const { bag, items, subtotal, count, update, voucher, setVoucher, voucherState, applyVoucher, moveToWishlist,
+  const { bag, items, subtotal, count, update, voucher, setVoucher, moveToWishlist,
     bagBusy, bagError, bagReview, reviewError, retryBag, catalogStatus, catalogStale, retryCatalog, catalogError } = useStorefront()
   if (appMode === 'unavailable') return <div className="cart-page content-section" role="alert">
     <h1>Shopping bag unavailable</h1><p>The shop connection could not be verified.</p>
     <Link className="btn" to="/shop">Return to the shop</Link>
   </div>
   const connected = appMode === 'connected'
-  const discount = connected ? 0 : voucherDiscount(subtotal, voucherState)
   const reviewByVariant = new Map((bagReview ?? []).map((row) => [row.variant_id, row]))
   const activeSubtotal = connected ? items.reduce((sum, line) => {
     const review = reviewByVariant.get(line.variantId)
@@ -30,7 +29,7 @@ export default function CartPage() {
   const missing = connected ? bag.filter((line) => !items.some((item) => item.variantId === line.variantId)) : []
   const ready = !connected || Boolean(!catalogStale && !bagBusy && !bagError && !missing.length && bagReview &&
     bagReview.length === bag.length && bagReview.every((row) => row.availability === 'available'))
-  if (connected && (catalogStatus === 'loading' || (bagBusy && !bag.length))) return <div className="content-section" role="status">Loading your bag…</div>
+  if (connected && (catalogStatus === 'loading' || (bagBusy && !bag.length))) return <div className="content-section"><Skeleton label="Loading your bag…" /></div>
   if (connected && catalogStatus === 'error') return <div className="content-section" role="alert">{catalogError} <Button onClick={retryCatalog}>Retry catalog</Button></div>
   if (connected && bagError && !bag.length) return <div className="content-section" role="alert">{bagError} <Button onClick={retryBag}>Retry</Button></div>
   if (!count)
@@ -109,12 +108,6 @@ export default function CartPage() {
             <span>Shipping</span>
             <b>Calculated next</b>
           </div>
-          {discount > 0 && (
-            <div className="discount-line">
-              <span>{previewRules.voucher.code}</span>
-              <b>−{money(discount)}</b>
-            </div>
-          )}
           <div className="voucher">
             <span>
               <TicketPercent size={16} /> Voucher code
@@ -124,34 +117,23 @@ export default function CartPage() {
                 value={voucher}
                 aria-label="Voucher code"
                 onChange={(e) => setVoucher(e.target.value)}
-                placeholder={connected ? 'Enter voucher code' : 'Try ' + previewRules.voucher.code}
+                placeholder="Enter voucher code"
               />
-              {!connected && <Button variant="secondary" onClick={applyVoucher}>Apply</Button>}
             </div>
           </div>
-          {connected && voucher.trim() && <small>Voucher eligibility is checked at checkout.</small>}
-          {!connected && voucherState !== 'idle' && (
-            <p className={`voucher-message ${voucherState}`}>
-              <CircleAlert size={14} />
-              {voucherState === 'valid'
-                ? previewRules.voucher.percent + '% sample discount applied.'
-                : voucherState === 'expired'
-                  ? 'This sample voucher expired on ' + previewRules.voucher.expiredOn + '.'
-                  : 'This code is invalid or not eligible.'}
-            </p>
-          )}
+          {voucher.trim() && <small>Voucher eligibility is checked at checkout.</small>}
           <div className="summary-total">
             <span>Estimated total</span>
-            <b>{catalogStale ? 'Pending refresh' : money(activeSubtotal - discount)}</b>
+            <b>{catalogStale ? 'Pending refresh' : money(activeSubtotal)}</b>
           </div>
-          <p className="login-note"><User size={15} /> {connected ? 'A verified customer account is required to place an order.' : 'Checkout is open for local preview.'}</p>
+          <p className="login-note"><User size={15} /> A verified customer account is required to place an order.</p>
           {connected && !ready && !bagBusy && !bagError && !reviewError && <p role="status">
             {catalogStale ? 'Refresh the catalog to review availability.' : bagReview ? 'Review the unavailable items and quantities before checkout.' : 'Checking price and availability…'}
           </p>}
           {connected && !ready ? <Button className="full" disabled>Continue to checkout <ArrowRight size={16} /></Button>
             : <Link className="btn full" to="/checkout">Continue to checkout <ArrowRight size={16} /></Link>}
           <small>
-            <ShieldCheck size={13} /> {connected ? 'Stock and prices are checked again before placing the order.' : 'Secure demo checkout · No real charge'}
+            <ShieldCheck size={13} /> Stock and prices are checked again before placing the order.
           </small>
         </aside>
       </div>

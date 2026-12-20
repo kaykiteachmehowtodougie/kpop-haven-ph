@@ -3,7 +3,7 @@ import type { CatalogImage, Product, Variant } from '../features/catalog/product
 import { catalogImagePlaceholder, catalogImageUrls } from './catalog-media'
 import type { Database, Json } from './database.types'
 import { readDeadline } from './read-deadline'
-import { internalDemoBuild, supabase } from './supabase'
+import { supabase } from './supabase'
 
 type CatalogRow = Database['public']['Functions']['read_storefront_catalog']['Returns'][number]
 
@@ -21,7 +21,7 @@ export async function readPublicCatalog(signal: AbortSignal): Promise<Product[]>
   const rows: CatalogRow[] = []
   const pageSize = 500
   for (let offset = 0; !signal.aborted; offset += pageSize) {
-    const { data, error } = await supabase.rpc(internalDemoBuild ? 'read_internal_demo_catalog' : 'read_storefront_catalog')
+    const { data, error } = await supabase.rpc('read_storefront_catalog')
       .order('product_id').order('variant_id')
       .range(offset, offset + pageSize - 1).abortSignal(readDeadline(signal))
     if (error) throw error

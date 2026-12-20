@@ -5,8 +5,7 @@ import { assertPublicBuildEnvironment, canEnter, passwordIssue, resolveBackendCo
 const local = 'http://localhost:5177'
 // URL syntax fixture only. These values are never used for a network request.
 const endpoint = 'https://' + 'fixtureproject'.concat('.supabase.co')
-const configuration = (origin = local, environment = 'development') => ({ url: endpoint,
-  approvedUrl: endpoint, key: 'sb_publishable_fixture', environment, callback: origin + '/auth/callback' })
+const configuration = () => ({ url: endpoint, key: 'sb_publishable_fixture' })
 
 test('a build rejects server credentials and credential-bearing URLs before bundling', () => {
   assert.doesNotThrow(() => assertPublicBuildEnvironment({ VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture' }))
@@ -18,29 +17,17 @@ test('a build rejects server credentials and credential-bearing URLs before bund
   }
 })
 
-test('public backend settings require an exact approved project and a publishable key', () => {
-  assert.equal(resolveBackendConfiguration({}, local).mode, 'demo')
-  assert.equal(resolveBackendConfiguration({}, 'https://store.example.invalid').mode, 'unavailable')
-  assert.equal(resolveBackendConfiguration(configuration(), local).mode, 'connected')
-  for (const change of [{ environment: '' }, { key: '' }, { key: 'sb_secret_fixture' }, { approvedUrl: '' },
-    { url: endpoint.replace('fixtureproject', 'unapproved') }, { url: endpoint + '/', approvedUrl: endpoint + '/' },
-    { url: endpoint.replace('://', '://user@'), approvedUrl: endpoint.replace('://', '://user@') }]) {
+test('only a Supabase URL and a publishable key are needed to connect', () => {
+  assert.equal(resolveBackendConfiguration({}, local).mode, 'unavailable')
+  const connected = resolveBackendConfiguration(configuration(), local)
+  assert.equal(connected.mode, 'connected')
+  assert.equal(connected.callback, local + '/auth/callback')
+  assert.equal(resolveBackendConfiguration({ ...configuration(), url: endpoint + '/' }, local).url, endpoint)
+  for (const change of [{ url: '' }, { key: '' }, { key: 'sb_secret_fixture' }, { url: 'https://example.invalid' },
+    { url: endpoint.replace('://', '://user@') }, { url: endpoint + '/rest' }]) {
     assert.equal(resolveBackendConfiguration({ ...configuration(), ...change }, local).mode, 'unavailable')
   }
-})
-
-test('configured callbacks must match the exact browser origin and fixed callback path', () => {
-  const staging = 'https://staging.example.invalid'
-  const production = 'https://store.example.invalid'
-  assert.equal(resolveBackendConfiguration(configuration(staging, 'staging'), staging).environment, 'staging')
-  assert.equal(resolveBackendConfiguration(configuration(production, 'production'), production).environment, 'production')
-  assert.equal(resolveBackendConfiguration(configuration(local, 'production'), local).mode, 'unavailable')
-  for (const callback of [local + '/auth/callback?next=/account', local + '/auth/callback#', local + '/auth/callback/',
-    'http://localhost:5199/auth/callback', 'https://other.example.invalid/auth/callback', local + '/login']) {
-    assert.equal(resolveBackendConfiguration({ ...configuration(), callback }, local).mode, 'unavailable')
-  }
-  const insecure = 'http://store.example.invalid'
-  assert.equal(resolveBackendConfiguration(configuration(insecure, 'staging'), insecure).mode, 'unavailable')
+  assert.equal(resolveBackendConfiguration(configuration(), 'http://store.example.invalid').mode, 'unavailable')
 })
 
 test('login redirects stay on allowlisted routes for the matching surface', () => {

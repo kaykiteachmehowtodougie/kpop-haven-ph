@@ -46,6 +46,7 @@ export function useCustomerBag(customer: boolean, guest: BagLine[], clearGuest: 
     request.current = true
     setBusy(true)
     setError('')
+    setSnapshot({ ...current, lines: desired })
     void writeCheckoutBag(desired, current.revision).then((fresh) => {
       snapshotRef.current = fresh
       setSnapshot(fresh)

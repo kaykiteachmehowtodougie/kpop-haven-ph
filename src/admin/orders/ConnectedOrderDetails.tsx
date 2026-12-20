@@ -81,7 +81,9 @@ export default function ConnectedOrderDetails({ order, admin, refreshing, action
   const proof = order.proofs.find((item) => !item.reviewed_at)
   const cancellation = order.cancellations.find((item) => item.state === 'pending')
   const claim = order.claims.find((item) => item.state === 'pending')
-  const canAsk = ['placed', 'processing', 'packed', 'ready_for_pickup'].includes(order.fulfillment) && !cancellation
+  const cancellable = order.fulfillment === 'placed' || order.fulfillment === 'processing'
+  const canAsk = cancellable && !cancellation
+  const held = next === 'packed' && Boolean(cancellation)
   const canAuthorize = order.fulfillment === 'cancelled' || order.claims.some((item) => item.state === 'approved' || item.state === 'completed')
   const download = async (bucket: 'payment-proofs' | 'claim-evidence', path: string) => {
     setFileError('')
@@ -89,21 +91,22 @@ export default function ConnectedOrderDetails({ order, admin, refreshing, action
   }
   return <Dialog title={'Order ' + order.reference} close={close}>
     <div className="connected-order">
-      <p><strong>{orderStatus(order.fulfillment)}</strong>{order.contact.name && <> · {order.contact.name}</>}
+      <p className="order-who"><strong>{orderStatus(order.fulfillment)}</strong>{order.contact.name && <> · {order.contact.name}</>}
         {order.contact.phone && <> · {order.contact.phone}</>}</p>
       <OrderContents order={order} />
       {actionSaved && <p role="status">{refreshing ? 'Order action saved. Refreshing details…' : 'Order action saved.'}</p>}
       {fileError && <p role="alert">{fileError}</p>}
       <fieldset className="order-detail-actions" disabled={refreshing} aria-label="Order actions" onSubmitCapture={clearActionNotice}>
-      {next && <section>
+      {held && <p role="status">A cancellation request is waiting. Decide it before packing this order.</p>}
+      {next && !held && <section>
         <h3>Fulfillment</h3>
         <ActionForm key={next} label={{
           placed: 'Placed', processing: 'Start processing', packed: 'Mark packed', shipped: 'Dispatch order',
           ready_for_pickup: 'Mark ready for pickup', completed: order.method === 'delivery' ? 'Confirm delivery' : 'Confirm pickup',
           cancelled: 'Cancelled',
-        }[next]} refresh={refresh} courier={next === 'shipped'} tracking={next === 'shipped'}
+        }[next]} reason={false} refresh={refresh} courier={next === 'shipped'} tracking={next === 'shipped'}
           run={(fields) => orderClient().rpc('transition_fulfillment', { p_order: order.id, p_next: next,
-            p_reason: text(fields, 'reason'), p_courier: text(fields, 'courier') || undefined, p_tracking: text(fields, 'tracking') || undefined })} />
+            p_reason: 'Order updated', p_courier: text(fields, 'courier') || undefined, p_tracking: text(fields, 'tracking') || undefined })} />
       </section>}
       {canSettleCash(order) && <section><h3>Cash reconciliation</h3>
         <ActionForm label="Record cash collected" amount reference reason={false} refresh={refresh} run={(fields) =>
@@ -138,8 +141,10 @@ export default function ConnectedOrderDetails({ order, admin, refreshing, action
       {admin && cancellation && <section className="order-workflow" aria-labelledby="order-cancellation-heading">
         <h3 id="order-cancellation-heading">Cancellation review</h3><p>{cancellation.reason}</p>
         {order.payment === 'awaiting_verification' && <p>Review the payment proof before approving cancellation.</p>}
-        <ActionForm key={cancellation.id} label="Approve cancellation" alternate="Decline cancellation" reason="Cancellation decision reason" refresh={refresh}
-          run={(fields, _, accept) => orderClient().rpc('review_cancellation', { p_request: cancellation.id, p_approve: accept, p_reason: text(fields, 'reason') })} />
+        {!cancellable && <p>This order is past processing, so the request can only be declined.</p>}
+        <ActionForm key={cancellation.id} label={cancellable ? 'Approve cancellation' : 'Decline cancellation'} alternate={cancellable ? 'Decline cancellation' : undefined}
+          reason="Cancellation decision reason" refresh={refresh} run={(fields, _, accept) => orderClient().rpc('review_cancellation', {
+            p_request: cancellation.id, p_approve: cancellable && accept, p_reason: text(fields, 'reason') })} />
       </section>}
       {admin && (order.fulfillment === 'shipped' || order.fulfillment === 'completed') && !claim
         && !order.claims.some((item) => item.state === 'approved') && <ActionForm label="Open a return request" refresh={refresh} run={(fields) =>

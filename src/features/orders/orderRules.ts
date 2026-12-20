@@ -52,11 +52,3 @@ export function refundableBalance(receipt: OrderDetail['receipts'][number], refu
     .reduce((total, refund) => total + refund.amount_centavos, 0)
   return Math.max(0, receipt.amount_centavos - committed)
 }
-
-export function paymentInstructions(method: (typeof electronicMethods)[number]) {
-  return {
-    gcash: import.meta.env.VITE_DEV_GCASH_INSTRUCTIONS || 'Use your fictional GCash proof and a test transaction reference.',
-    maya: import.meta.env.VITE_DEV_MAYA_INSTRUCTIONS || 'Use your fictional Maya proof and a test transaction reference.',
-    bank_transfer: import.meta.env.VITE_DEV_BANK_INSTRUCTIONS || 'Use your fictional bank transfer proof and a test transaction reference.',
-  }[method]
-}

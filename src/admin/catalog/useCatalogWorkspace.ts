@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
+import { pageCache } from '../../services/page-cache'
 import { CatalogWorkspaceError, readCatalogWorkspace, type CatalogWorkspace } from './catalog-api'
 
 const focusRefreshMs = 30_000
 
 export function useCatalogWorkspace(connected: boolean, administrator: boolean) {
-  const [catalog, setCatalog] = useState<CatalogWorkspace>()
+  const [catalog, setCatalog] = useState<CatalogWorkspace | undefined>(() => connected
+    ? pageCache.get('catalog:' + administrator) as CatalogWorkspace | undefined : undefined)
   const [catalogError, setCatalogError] = useState('')
   const [request, setRequest] = useState(0)
   useEffect(() => {
@@ -19,12 +21,16 @@ export function useCatalogWorkspace(connected: boolean, administrator: boolean) 
       void readCatalogWorkspace(controller.signal, administrator).then(
         (data) => {
           if (controller.signal.aborted) return
+          pageCache.set('catalog:' + administrator, data)
           setCatalog(data)
           setCatalogError('')
         },
         (error: unknown) => {
           if (controller.signal.aborted) return
-          if (error instanceof CatalogWorkspaceError && error.accessDenied) setCatalog(undefined)
+          if (error instanceof CatalogWorkspaceError && error.accessDenied) {
+            pageCache.delete('catalog:' + administrator)
+            setCatalog(undefined)
+          }
           setCatalogError(error instanceof CatalogWorkspaceError ? error.message : 'Catalog could not be loaded.')
         },
       ).finally(() => { active = undefined })

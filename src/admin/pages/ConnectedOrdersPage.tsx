@@ -1,3 +1,4 @@
+import Skeleton from '../components/Skeleton'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { orderDate, orderStatus } from '../../features/orders/orderRules'
@@ -6,7 +7,6 @@ import { money } from '../../utils/money'
 import { DataTable, PageHeading, PanelHead, Status } from '../components/Workspace'
 import { useAdmin } from '../context'
 import ConnectedOrderDetails from '../orders/ConnectedOrderDetails'
-import ConnectedWalkInForm from '../orders/ConnectedWalkInForm'
 import { useReport } from '../reports/report-api'
 
 const filters: { label: string; state?: Fulfillment }[] = [
@@ -35,7 +35,6 @@ export default function ConnectedOrdersPage() {
   const [params, setParams] = useSearchParams()
   const [filter, setFilter] = useState<Fulfillment>()
   const [page, setPage] = useState<{ selection: string; cursor: OrderSummary }>()
-  const [adding, setAdding] = useState(false)
   const [revision, setRevision] = useState(0)
   const [detail, setDetail] = useState<{ key: string; revision: number; order?: OrderDetail | null; error?: boolean }>()
   const [savedOrder, setSavedOrder] = useState('')
@@ -47,7 +46,7 @@ export default function ConnectedOrdersPage() {
   const cursor = page?.selection === selection ? page.cursor : undefined
   const loadOrders = useCallback((signal: AbortSignal) => readOrderList({ workspace: true, before: cursor, query,
     branch: branch || undefined, state: filter }, signal), [cursor, query, branch, filter])
-  const list = useReport(loadOrders, validScope)
+  const list = useReport(loadOrders, validScope, JSON.stringify(['orders', cursor?.id, query, branch, filter]))
   useEffect(() => {
     if (!id) return
     const controller = new AbortController()
@@ -80,16 +79,8 @@ export default function ConnectedOrdersPage() {
         {!validScope && <option value={branch}>Branch unavailable</option>}
         {availableBranches.map((name) => catalog?.branchIds[name] && <option key={name} value={catalog.branchIds[name]}>{name}</option>)}
       </select></label></div>
-      <button className="primary" type="button" disabled={!catalog} onClick={() => setAdding(!adding)}>{adding ? 'Close form' : '+ New order'}</button>
     </section>
-    {adding && <ConnectedWalkInForm close={() => setAdding(false)} saved={(newId) => {
-      const next = new URLSearchParams(params)
-      next.set('order', newId)
-      setParams(next)
-      setAdding(false)
-      refresh()
-    }} />}
-    {updating && !current?.order && <p role="status">Loading order…</p>}
+    {updating && !current?.order && <Skeleton label="Loading order…" />}
     {!updating && current?.error && <p role="alert">{savedOrder === id ? 'Order action saved, but the latest details could not be loaded.' : 'Could not load the order.'}{' '}
       <button type="button" className="row-action" onClick={() => setRevision((value) => value + 1)}>Retry order</button></p>}
     {!updating && current?.order === null && <p role="status">Order unavailable. <button type="button" onClick={close}>Clear selection</button></p>}
@@ -121,7 +112,7 @@ export default function ConnectedOrdersPage() {
       </form>
       {!validScope ? <p role="status">{catalog ? 'Select an available branch to load orders.' : 'The selected branch could not be verified.'}</p>
         : list.error ? <p role="alert">Could not load the order list. <button className="row-action" type="button" onClick={list.retry}>Retry orders</button></p>
-        : !list.data && <p role="status">Loading orders…</p>}
+        : !list.data && <Skeleton label="Loading orders…" />}
       {list.data && <ConnectedOrdersTable orders={list.data} params={params} />}
       {cursor && <button type="button" className="row-action" onClick={() => setPage(undefined)}>Latest orders</button>}
       {list.data?.length === 30 && <button type="button" className="row-action" onClick={() => {

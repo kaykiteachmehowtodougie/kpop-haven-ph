@@ -1,3 +1,5 @@
+import PasswordInput from '../../components/PasswordInput'
+
 export default function Field({
   label,
   name,
@@ -21,15 +23,16 @@ export default function Field({
   maxLength?: number
   onChange?: (v: string) => void
 }) {
+  const Input = type === 'password' ? PasswordInput : 'input'
   return (
     <label className="field">
       <span>
         {label}
         {required && <i aria-hidden="true">*</i>}
       </span>
-      <input
+      <Input
         name={name}
-        type={type}
+        {...(type === 'password' ? { 'aria-label': label } : { type })}
         placeholder={placeholder}
         value={value}
         defaultValue={defaultValue}

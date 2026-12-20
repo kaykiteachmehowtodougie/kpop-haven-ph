@@ -2,17 +2,15 @@ import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetSta
 import { addQuantity, bagItems, bagStorageKey, readBag, setQuantity, type BagLine } from '../features/bag/bag'
 import { reviewStorefrontBag, type CheckoutSelection } from '../services/checkout'
 import { useCustomerBag } from './useCustomerBag'
-import { appMode, configuredEnvironment } from '../services/supabase'
+import { appMode } from '../services/supabase'
 import { usePublicCatalog } from './usePublicCatalog'
 import type { Product } from '../features/catalog/products'
-import { blankDetails, checkVoucher, type Fulfillment, type VoucherState } from '../features/checkout/preview'
-import { storefrontContext, type SavedAddress } from './StorefrontContext'
+import { storefrontContext } from './StorefrontContext'
 
-const storageKey = appMode === 'demo' ? bagStorageKey : bagStorageKey + '-hosted-guest' +
-  (configuredEnvironment && configuredEnvironment !== 'development' ? '-' + configuredEnvironment : '')
+const storageKey = bagStorageKey + '-hosted-guest'
 
 function loadBag() {
-  try { return readBag(localStorage.getItem(storageKey), appMode !== 'demo') }
+  try { return readBag(localStorage.getItem(storageKey)) }
   catch { return [] }
 }
 
@@ -65,17 +63,6 @@ function StorefrontStateProvider({ guestBag, setGuestBag, customer, children }: 
   const subtotal = items.reduce((sum, line) => sum + line.quantity * line.price, 0)
   const [wishlist, setWishlist] = useState<string[]>([])
   const [voucher, updateVoucher] = useState('')
-  const [voucherState, setVoucherState] = useState<VoucherState>('idle')
-  const [fulfillment, setFulfillment] = useState<Fulfillment>('delivery')
-  const [details, setDetails] = useState(blankDetails)
-  const [cancelled, setCancelled] = useState(false)
-  const [profile, setProfile] = useState(() => appMode === 'demo' ? {
-    fullName: 'Haven Demo Fan', email: 'fan@example.com', phone: '+63 900 000 0000', favoriteArtist: 'ENHYPEN',
-  } : { fullName: '', email: '', phone: '', favoriteArtist: '' })
-  const [addresses, setAddresses] = useState<SavedAddress[]>(() => appMode === 'demo' ? [{
-    id: 'sample-home', label: 'Home', recipient: 'Haven Demo Fan', phone: '+63 900 000 0000',
-    street: '24 Example Street', city: 'Quezon City', province: 'Metro Manila', postalCode: '1100',
-  }] : [])
   const [toast, setToast] = useState('')
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
@@ -90,14 +77,12 @@ function StorefrontStateProvider({ guestBag, setGuestBag, customer, children }: 
   function add(product: Product, quantity = 1, variantId = (product.variants.find((variant) => variant.available !== false) ?? product.variants[0]).id,
     onSaved?: () => void) {
     if (catalog.catalogStale) return false
-    const inBag = bag.reduce((total, line) => total + (line.productId === product.id ? line.quantity : 0), 0)
     if (customer && connected && (accountBag.bagBusy || accountBag.bagRevision == null)) {
       showToast('Your bag is updating. Try again shortly.')
       return false
     }
-    if (!product.variants.some((variant) => variant.id === variantId && variant.available !== false) ||
-      (!product.connected && inBag >= product.stock)) {
-      showToast(product.connected ? 'This variant is currently unavailable.' : 'The available sample quantity is already in your bag.')
+    if (!product.variants.some((variant) => variant.id === variantId && variant.available !== false)) {
+      showToast('This variant is currently unavailable.')
       return false
     }
     if (connected && addQuantity(bag, product.id, variantId, quantity, lookup) === bag) {
@@ -145,12 +130,9 @@ function StorefrontStateProvider({ guestBag, setGuestBag, customer, children }: 
       removeUnavailableWishlist: () => {
         if (catalog.catalogStatus === 'ready' && !catalog.catalogStale) setWishlist((current) => current.filter((id) => lookup(id)))
       },
-      voucher, voucherState,
-      setVoucher: (value) => { updateVoucher(value); setVoucherState('idle') },
-      applyVoucher: () => setVoucherState(checkVoucher(voucher)),
-      fulfillment, setFulfillment, details, setDetails,
-      cancelled, cancelOrder: () => { setCancelled(true); showToast('Sample order KPH-2026-0418 cancelled') },
-      profile, setProfile, addresses, setAddresses, toast,
+      voucher,
+      toast,
+      setVoucher: updateVoucher,
     }}>
       {children}
     </storefrontContext.Provider>

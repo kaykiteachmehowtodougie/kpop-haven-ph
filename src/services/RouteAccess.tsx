@@ -2,7 +2,6 @@ import { Activity, type ReactNode } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router'
 import { useAuth } from './auth-context'
 import { canEnter, safeReturn } from './auth-rules'
-import { previewCustomerReturn, sampleOrderOwner, useCustomerPreview } from '../features/checkout/customer-preview'
 
 export function AccessMessage({ title, message, workspace = false, retry = false }: { title: string; message: string; workspace?: boolean; retry?: boolean }) {
   const { refreshAccess, signOut, session } = useAuth()
@@ -22,18 +21,6 @@ export function AccessMessage({ title, message, workspace = false, retry = false
 export function RouteAccess({ workspace = false }: { workspace?: boolean }) {
   const auth = useAuth()
   const { pathname, search } = useLocation()
-  const customer = useCustomerPreview()
-  if (auth.mode === 'demo') {
-    if (workspace) return <Outlet />
-    const next = previewCustomerReturn(pathname + search)
-    if (!customer?.verified) return <Navigate to={'/login?' + new URLSearchParams({
-      next, reason: customer ? 'unverified' : 'required',
-    })} replace />
-    if (customer.id !== sampleOrderOwner && /^\/account\/(support|wallet|payment-verification)(?:\/|$)/i.test(pathname)) {
-      return <AccessMessage title="Preview unavailable for this account" message="This sample workspace belongs to a different fictional customer." />
-    }
-    return <Outlet />
-  }
   if (auth.recovery) return <Navigate to="/auth/callback" replace />
   if (auth.status === 'signed-out') {
     const next = encodeURIComponent(safeReturn(pathname + search, workspace))

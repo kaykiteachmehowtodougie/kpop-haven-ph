@@ -1788,3 +1788,82 @@
 .admin .catalog-replace-image { width: min(100%, 13rem); }
 .admin .catalog-replace-image input[type=file] { min-width: 0; font-size: .7rem; }
 .admin .catalog-upload-progress progress { width: min(100%, 24rem); }
+
+/* Loading placeholders */
+
+/* One button size and shape across the workspace */
+.admin :is(.primary, .row-action, .danger-action, .clear-filters) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: auto; min-height: 38px; padding: 0 16px; border-radius: 8px; font-size: 12px; font-weight: 700; line-height: 1.2; text-decoration: none; white-space: nowrap; }
+.admin :is(.table-actions, .stock-control) :is(button, a) { min-height: 32px; padding: 0 12px; font-size: 11px; }
+.admin .segmented button { min-height: 32px; font-size: 11px; }
+.admin .sign-out { min-height: 32px; padding: 0 12px; border: 1px solid #ffffff2e; border-radius: 8px; font-size: 11px; }
+.admin .notice button { min-height: 28px; font-size: 11px; }
+.admin .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.admin .dialog-actions button { min-width: 110px; }
+.admin :is(button, a.row-action):disabled { opacity: .5; cursor: not-allowed; }
+
+/* Report charts */
+.report-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; margin-bottom: 16px; }
+.report-charts > .wide { grid-column: 1 / -1; }
+.report-chart { padding-bottom: 16px; min-width: 0; }
+.report-chart ul, .report-chart ol { margin: 0; padding: 0 18px; list-style: none; }
+.report-chart ul li { display: grid; grid-template-columns: minmax(90px, 34%) 1fr auto; align-items: center; gap: 10px; padding: 6px 0; font-size: 12px; }
+.report-chart ul li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #4f465c; }
+.report-chart ul li i { height: 12px; }
+.report-chart ul li b { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: #7451e6; }
+.report-chart ul li strong { font-size: 11px; font-variant-numeric: tabular-nums; }
+.report-chart b.negative { background: #b4484d; }
+.report-chart li:hover b { filter: brightness(.82); }
+.month-chart { padding: 0 18px; }
+.month-max { font-size: 10px; color: #847c8d; }
+.report-chart .month-chart ol { display: flex; align-items: flex-end; gap: 2px; height: 190px; padding: 0 0 20px; border-top: 1px dashed #e6e1ee; }
+.month-chart li { position: relative; flex: 1; display: flex; align-items: flex-end; height: 100%; min-width: 0; border-bottom: 1px solid #d8d2e2; }
+.month-chart li b { display: block; width: 100%; max-width: 34px; margin: auto; margin-bottom: 0; border-radius: 4px 4px 0 0; background: #7451e6; }
+.month-chart li small { position: absolute; top: calc(100% + 4px); left: 0; font-size: 9px; color: #847c8d; white-space: nowrap; }
+.report-chart ul li { display: block; padding: 2px 0; }
+.report-chart ul li .chart-row { display: grid; grid-template-columns: minmax(90px, 34%) 1fr auto; align-items: center; gap: 10px; width: 100%; min-height: 30px; padding: 4px 6px; border: 0; border-radius: 6px; background: none; color: inherit; text-align: left; }
+.report-chart button.chart-row:hover, .report-chart button.chart-row[aria-pressed="true"] { background: #f3efff; }
+.month-chart li button { display: flex; align-items: flex-end; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 4px 4px 0 0; background: none; cursor: pointer; }
+.month-chart li button:hover, .month-chart li button:focus-visible { background: #f3efff; }
+.month-chart li button:hover b { filter: brightness(.82); }
+.chart-readout { float: right; font-size: 12px; font-weight: 700; color: #4a2aa0; font-variant-numeric: tabular-nums; }
+
+.admin .sales-panel > .panel { height: 100%; }
+.admin button.stock-row { display: block; width: 100%; border: 0; border-radius: 8px; background: none; color: inherit; text-align: left; cursor: pointer; }
+.admin button.stock-row:hover, .admin button.stock-row[aria-pressed="true"] { background: #f3efff; }
+.admin div.sales-panel { padding: 0; min-width: 0; }
+
+/* Fields and dropdowns */
+.admin :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]), select, textarea):not(.search input, .product-search input) { box-sizing: border-box; min-height: 42px; max-width: 100%; border: 1.5px solid #e0d7f2; border-radius: 11px; background-color: #fff; padding: 0 14px; font-size: 13px; font-weight: 500; color: #2c2540; box-shadow: 0 1px 3px #2a1c5a0d; transition: border-color .15s, box-shadow .15s; }
+.admin textarea { padding-block: 10px; }
+.admin select:not([multiple]) { appearance: none; cursor: pointer; padding-right: 40px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%237451e6' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; }
+.admin :is(input, select, textarea):not(.search input, .product-search input):hover:not(:disabled) { border-color: #b9a4ee; }
+.admin :is(input, select, textarea):not(.search input, .product-search input):focus { border-color: #7451e6; box-shadow: 0 0 0 4px #7451e626; outline: 2px solid transparent; }
+.admin :is(input, select, textarea):disabled { background-color: #f5f3f9; color: #8d849c; cursor: not-allowed; }
+.admin :is(input[type="checkbox"], input[type="radio"]) { width: 17px; height: 17px; accent-color: #7451e6; }
+.admin input[type="file"]::file-selector-button { margin-right: 12px; padding: 8px 14px; border: 1px solid #ddd2f1; border-radius: 8px; background: #f6f2ff; color: #5b2bbf; font-weight: 700; cursor: pointer; }
+.admin :is(.search, .product-search) { border: 1.5px solid #e0d7f2; border-radius: 11px; background: #fff; }
+.admin :is(.search, .product-search):focus-within { border-color: #7451e6; box-shadow: 0 0 0 4px #7451e626; }
+.admin .admin-form label { display: grid; gap: 6px; font-size: 12px; font-weight: 700; color: #554a68; }
+
+/* Buttons */
+.admin .primary { background: linear-gradient(135deg, #8260f0, #6338d9); box-shadow: 0 6px 16px #6338d93d; }
+.admin .row-action { border: 1.5px solid #ddd2f4; background: linear-gradient(#fff, #f8f5ff); color: #5b2bbf; box-shadow: 0 1px 3px #2a1c5a12; }
+.admin .danger-action { border: 1.5px solid #f1cccc; background: linear-gradient(#fff, #fff3f3); color: #a63d43; }
+.admin :is(.primary, .row-action, .danger-action, .clear-filters) { transition: transform .15s, box-shadow .15s, filter .15s; }
+.admin :is(.primary, .row-action, .danger-action, .clear-filters):hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 7px 16px #4b2aa02e; filter: brightness(1.03); }
+.admin .segmented { border: 1px solid #e5ddf5; border-radius: 11px; background: #f2eefb; }
+.admin .segmented button.selected { background: linear-gradient(135deg, #8260f0, #6338d9); color: #fff; }
+
+/* Cards, tables and popups */
+.admin :is(.panel, .stat-grid article) { border: 1px solid #e8e2f4; border-radius: 16px; box-shadow: 0 6px 20px #3a267012; }
+.admin .stat-grid article { transition: transform .15s, box-shadow .15s; }
+.admin .stat-grid article:hover { transform: translateY(-2px); box-shadow: 0 10px 26px #3a26701f; }
+.admin .data-panel th, .admin .table-wrap th { background: #f5f1fd; color: #5d5075; }
+.admin tbody tr:hover td { background: #faf8ff; }
+.admin .admin-dialog { border: 0; border-top: 5px solid #7451e6; border-radius: 18px; box-shadow: 0 30px 80px #1d104452; }
+.admin .admin-dialog::backdrop { background: #1d10448a; backdrop-filter: blur(3px); }
+.low-flag { display: inline-block; margin: 4px 0; padding: 3px 10px; border-radius: 999px; background: #fdecd8; color: #92510d; font-size: 11px; font-weight: 700; }
+.low-flag-banner { padding: 12px 16px; border: 1px solid #f3d3a6; border-radius: 12px; background: #fff6ea; color: #7c4307; font-size: 13px; font-weight: 700; }
+.admin select:not([multiple]) { padding-right: 40px !important; text-overflow: ellipsis; }
+.admin .management-summary label { display: flex; align-items: center; gap: 10px; }
+.admin .management-summary select { min-width: 230px; }

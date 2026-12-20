@@ -1,3 +1,4 @@
+import Skeleton from '../../admin/components/Skeleton'
 import { ArrowLeft, ArrowRight, Check, Store, Truck } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
@@ -78,19 +79,17 @@ export default function ConnectedCheckoutPage() {
 
   if (!data) return <div className="content-section">
     {loadFailed ? <p role="alert">Checkout details could not be loaded. <Button onClick={() => setReload((n) => n + 1)}>Retry</Button></p>
-      : <p role="status">Loading checkout details…</p>}
+      : <Skeleton label="Loading checkout details…" />}
   </div>
 
-  const { environment, placement_allowed: placementAllowed } = data.options
-  const testing = environment === 'development' || environment === 'staging'
+  const { placement_allowed: placementAllowed } = data.options
 
   return <div className="checkout-page content-section">
     <Button variant="ghost" onClick={() => navigate('/cart')}><ArrowLeft size={15} /> Back to bag</Button>
     <div className="checkout-title">
-      <span className="kicker">{environment === 'development' ? 'Development checkout' : environment === 'staging' ? 'Staging checkout' : 'Checkout'}</span>
+      <span className="kicker">Checkout</span>
       <h1>How should we get it to you?</h1>
-      {testing && <p>Use fictional contact and address details.</p>}
-      {!placementAllowed && <p role="status" className="error-box">{orderingUnavailable(environment)}</p>}
+      {!placementAllowed && <p role="status" className="error-box">{orderingUnavailable}</p>}
       <div className="steps"><span className="active">1 Details</span><i /><span>2 Payment</span><i /><span>3 Done</span></div>
     </div>
     <div className="checkout-layout">

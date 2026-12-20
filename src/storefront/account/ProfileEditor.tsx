@@ -129,7 +129,7 @@ export default function ProfileEditor({
       {saved && (
         <div className="profile-editor__message is-success" role="status">
           <Check size={16} />
-          {connected ? 'Profile saved.' : 'Sample profile updated for this visit.'}
+          Profile saved.
         </div>
       )}
       <div className="profile-editor__actions">

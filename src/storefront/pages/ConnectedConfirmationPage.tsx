@@ -1,8 +1,9 @@
+import Skeleton from '../../admin/components/Skeleton'
 import { Check, Package } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { useEffect, useState } from 'react'
 import { usePageTitle } from '../../hooks/usePageTitle'
-import { configuredEnvironment, supabase } from '../../services/supabase'
+import { supabase } from '../../services/supabase'
 import { money } from '../../utils/money'
 
 type Receipt = { reference: string; payment: string; method: string; fulfillment: string; cents: number }
@@ -33,14 +34,13 @@ export default function ConnectedConfirmationPage() {
     <h1>Order unavailable</h1><p>Open the confirmation link for an order placed from your own account.</p>
     <Link className="btn" to="/shop">Continue shopping</Link>
   </div></div>
-  if (!receipt) return <div className="content-section" role="status">Loading your order…</div>
-  const environment = configuredEnvironment === 'development' || configuredEnvironment === 'staging' ? configuredEnvironment : null
+  if (!receipt) return <div className="content-section"><Skeleton label="Loading your order…" /></div>
   const placed = receipt.fulfillment === 'placed'
   return <div className="confirmation-page"><div className="confirmation-card">
     <span className="success-icon">{placed ? <Check /> : <Package />}</span>
     <span className="kicker">Order confirmation</span>
-    <h1>Your {environment ? environment + ' ' : ''}order{placed ? ' is placed.' : ''}</h1>
-    <p>{placed && receipt.payment === 'unpaid' ? `Stock is reserved for this ${environment ? 'fictional ' : ''}order.` :
+    <h1>Your order{placed ? ' is placed.' : ''}</h1>
+    <p>{placed && receipt.payment === 'unpaid' ? 'Stock is reserved for this order.' :
       'Order status: ' + receipt.fulfillment.replaceAll('_', ' ') + '.'} View the order for payment status and updates.</p>
     <div className="order-reference">
       <span><small>Order reference</small><b>{receipt.reference}</b></span>

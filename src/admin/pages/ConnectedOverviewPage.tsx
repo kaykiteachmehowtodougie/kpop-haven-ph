@@ -1,12 +1,11 @@
+import Skeleton from '../components/Skeleton'
 import { useCallback, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { orderClient, readOrderList } from '../../services/orders'
-import { configuredEnvironment } from '../../services/supabase'
 import Icon from '../components/Icon'
 import { PageHeading, PanelHead } from '../components/Workspace'
 import { useAdmin } from '../context'
 import type { Branch } from '../model'
-import { ReportEnvironmentNotice } from '../reports/FinancialSummary'
 import { useReport } from '../reports/report-api'
 import ConnectedAdminOverview from './ConnectedAdminOverview'
 import { ConnectedOrdersTable } from './ConnectedOrdersPage'
@@ -35,8 +34,8 @@ function ConnectedStaffOverview() {
       low: counts.reduce((sum, row) => sum + (row.low_stock_products ?? 0), 0) }
   }, [scope])
   const loadOrders = useCallback((signal: AbortSignal) => readOrderList({ workspace: true, branch: selected, query }, signal), [selected, query])
-  const counts = useReport(loadCounts, !!scope)
-  const orders = useReport(loadOrders, canReadOrders)
+  const counts = useReport(loadCounts, !!scope, JSON.stringify(['overview-counts', scope]))
+  const orders = useReport(loadOrders, canReadOrders, JSON.stringify(['overview-orders', selected, query]))
   const orderFilters = new URLSearchParams()
   if (selected) orderFilters.set('branch', selected)
   if (query) orderFilters.set('q', query)
@@ -54,21 +53,20 @@ function ConnectedStaffOverview() {
         {availableBranches.map((name) => <option key={name}>{name}</option>)}
       </select>
     </PageHeading>
-    {configuredEnvironment && <ReportEnvironmentNotice environment={configuredEnvironment} />}
     {catalogError && <p role="alert">Could not refresh branch data. <button type="button" className="row-action" onClick={refreshCatalog}>Retry branches</button></p>}
     {!scope && !catalogError && <p role="status">{catalog ? 'No available branches for this selection.' : 'Loading assigned branches…'}</p>}
     <section className="stat-grid staff-stats" aria-label="Branch activity">
       {stats.map(({ label, value, icon, color }) => <article key={label}>
         <div className="stat-top"><span className={'stat-icon ' + color}><Icon name={icon} /></span></div>
-        <p>{label}</p><h2>{value ?? '—'}</h2>
+        <p>{label}</p><h2>{value ?? <i className="skeleton-value" aria-hidden="true" />}</h2>
       </article>)}
     </section>
     {scope && (counts.error ? <p role="alert">Could not load branch activity. <button className="row-action" type="button" onClick={counts.retry}>Retry activity</button></p>
-      : !counts.data && <p role="status">Loading branch activity…</p>)}
+      : !counts.data && <Skeleton label="Loading branch activity…" cards />)}
     <section className="panel orders-panel">
       <PanelHead title="Recent orders">{canReadOrders && <Link className="row-action" to={{ pathname: '/admin/orders', search: orderFilters.toString() }}>View all orders</Link>}</PanelHead>
       {canReadOrders && (orders.error ? <p role="alert">Could not load recent orders. <button className="row-action" type="button" onClick={orders.retry}>Retry orders</button></p>
-        : orders.data ? <ConnectedOrdersTable orders={orders.data.slice(0, 5)} params={orderFilters} /> : <p role="status">Loading orders…</p>)}
+        : orders.data ? <ConnectedOrdersTable orders={orders.data.slice(0, 5)} params={orderFilters} /> : <Skeleton label="Loading orders…" />)}
     </section>
   </>
 }

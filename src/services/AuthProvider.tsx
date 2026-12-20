@@ -2,11 +2,11 @@ import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { authContext, type AccountAccess, type AuthState } from './auth-context'
 import type { AccessRole } from './auth-rules'
-import { appMode, configuredEnvironment, internalDemoBuild, supabase } from './supabase'
+import { pageCache } from './page-cache'
+import { appMode, supabase } from './supabase'
 
 const accessRoles: AccessRole[] = ['customer', 'staff', 'admin', 'restricted', 'unverified']
-const recoveryKey = configuredEnvironment === 'development' ? 'kph-dev-password-recovery-user'
-  : `kph-${configuredEnvironment ?? 'local'}-password-recovery-user`
+const recoveryKey = 'kph-password-recovery-user'
 
 type AccessResult = { access: AccountAccess | null; retryable?: boolean }
 type VerifiedAccess = { sessionKey: string; access: AccountAccess }
@@ -48,13 +48,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const client = supabase
     if (!client) return
+    let cacheOwner: string | undefined
     function receive(event: AuthChangeEvent, nextSession: Session | null) {
+      // Saved page data belongs to one account.
+      if (cacheOwner && nextSession && nextSession.user.id !== cacheOwner) pageCache.clear()
+      cacheOwner = nextSession?.user.id ?? cacheOwner
       setSession(nextSession)
       if (event === 'PASSWORD_RECOVERY') {
         const userId = nextSession?.user.id ?? null
         saveRecoveryUser(userId)
         setRecoveryUser(userId)
       } else if (event === 'SIGNED_OUT' || !nextSession) {
+        pageCache.clear()
         saveRecoveryUser(null)
         setRecoveryUser(null)
         setVerified(undefined)
@@ -78,13 +83,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false
 
     async function loadAccess(): Promise<AccessResult> {
-      if (internalDemoBuild) {
-        const { data, error, status } = await client!.rpc('read_internal_demo_access')
-        const role = data && typeof data === 'object' && !Array.isArray(data) ? data.role : null
-        return !error && (role === 'admin' || role === 'customer')
-          ? { access: { role, customerId: null, branchCodes: [] } }
-          : { access: null, retryable: status === 0 || status === 429 || status >= 500 }
-      }
       const { data, error, status } = await client!.rpc('read_account_access').single()
       if (error || !data || !accessRoles.includes(data.access_role as AccessRole)) {
         return { access: null, retryable: status === 0 || status === 429 || status >= 500 }
@@ -117,6 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { error } = await supabase.auth.signOut({ scope: 'local' })
       if (error) return false
+      pageCache.clear()
       setSession(null)
       saveRecoveryUser(null)
       setRecoveryUser(null)
@@ -131,15 +130,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const current = resolved && resolved.token === token && resolved.revision === revision ? resolved : undefined
+  // A recheck of the same sign-in keeps the last verified access on screen; the database still enforces every request.
+  const known = sessionKey && verified?.sessionKey === sessionKey ? verified.access : null
+  const access = current ? current.access : known
   let status: AuthState['status']
   if (appMode === 'unavailable') status = 'unavailable'
-  else if (appMode === 'demo' || session === null) status = 'signed-out'
-  else if (!session || !current || signingOut) status = 'loading'
-  else status = current.access ? 'ready' : 'unavailable'
+  else if (session === null) status = 'signed-out'
+  else if (!session || signingOut || (!current && !known)) status = 'loading'
+  else status = access ? 'ready' : 'unavailable'
 
   return <authContext.Provider value={{
-    mode: appMode, session: session ?? null, status, access: status === 'ready' ? current?.access ?? null : null,
-    previousAccess: sessionKey && verified?.sessionKey === sessionKey ? verified.access : null,
+    mode: appMode, session: session ?? null, status, access: status === 'ready' ? access ?? null : null,
+    previousAccess: known,
     recovery: Boolean(recoveryUser && recoveryUser === session?.user.id), signOut, refreshAccess,
   }}>{children}</authContext.Provider>
 }

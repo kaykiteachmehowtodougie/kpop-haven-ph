@@ -7,7 +7,6 @@ import { useStorefront } from '../StorefrontContext'
 import Button from './Button'
 import { useAuth } from '../../services/auth-context'
 import Logo from './Logo'
-import { useCustomerPreview } from '../../features/checkout/customer-preview'
 
 export default function StorefrontHeader() {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -16,9 +15,8 @@ export default function StorefrontHeader() {
   const menuButton = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLElement>(null)
   const { count } = useStorefront()
-  const { mode, access, previousAccess } = useAuth()
-  const customer = useCustomerPreview()
-  const signedIn = mode === 'demo' ? customer?.verified : (access ?? previousAccess)?.role === 'customer'
+  const { access, previousAccess } = useAuth()
+  const signedIn = (access ?? previousAccess)?.role === 'customer'
   const navigate = useNavigate()
 
   useEffect(() => {

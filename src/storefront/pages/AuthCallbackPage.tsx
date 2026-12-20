@@ -51,13 +51,15 @@ export default function AuthCallbackPage() {
   const mayReset = auth.recovery && Boolean(auth.session) && (
     result?.status !== 'recovery' || result.userId === auth.session?.user.id
   )
+  // Employees cannot choose their own password this way; an administrator resets it.
+  const employee = mayReset && auth.access?.role === 'staff'
   if (result?.status === 'verified' && !auth.recovery && auth.access?.role === 'customer' && auth.session?.user.id === result.userId) {
     return <Navigate to="/account" replace />
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!supabase || !mayReset || busy) return
+    if (!supabase || !mayReset || employee || auth.status === 'loading' || busy) return
     const form = event.currentTarget
     const fields = new FormData(form)
     const password = String(fields.get('password') ?? '')
@@ -89,7 +91,10 @@ export default function AuthCallbackPage() {
       {updated ? (auth.session ? <Button onClick={async () => {
         if (await auth.signOut()) setFeedback('')
       }}>Sign out</Button> : <Link to="/login">Sign in with your new password</Link>)
-        : mayReset ? <>
+        : employee ? <>
+          <p role="status">Ask your administrator to reset your password.</p>
+          <Button onClick={() => void auth.signOut()}>Sign out</Button>
+        </> : mayReset ? <>
           <Field label="New password" name="password" type="password" autoComplete="new-password" />
           <Field label="Confirm password" name="confirmation" type="password" autoComplete="new-password" />
           <Button type="submit" disabled={busy}>{busy ? 'Updating…' : 'Update password'}</Button>

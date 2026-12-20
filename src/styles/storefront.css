@@ -3175,3 +3175,23 @@
 .storefront :is(.order-reference, .tracking-head, .orders-panel) {
   overflow-wrap: anywhere;
 }
+
+/* Quick add */
+.quick-add[open] { animation: quick-add-in .28s cubic-bezier(.2, 1.3, .4, 1); }
+.quick-add[open]::backdrop { animation: quick-add-fade .28s ease; }
+.quick-add-item { display: flex; gap: 14px; align-items: center; margin-bottom: 18px; }
+.quick-add-item img { width: 84px; height: 84px; border-radius: 12px; object-fit: cover; }
+.quick-add-item div { display: grid; gap: 4px; min-width: 0; }
+.quick-add-item h2 { margin: 0; font-size: 16px; }
+.quick-add-item span { color: var(--muted); font-size: 12px; }
+.preview-dialog.quick-add form .quantity { width: 100%; justify-content: center; gap: 18px; }
+.quick-add .quantity b { width: 40px; font-size: 18px; animation: quick-add-pop .2s ease; }
+.fly-to-bag { position: fixed; z-index: 1000; border-radius: 16px; object-fit: cover; pointer-events: none; }
+@keyframes quick-add-in { from { opacity: 0; transform: translateY(24px) scale(.94); } }
+@keyframes quick-add-fade { from { opacity: 0; } }
+@keyframes quick-add-pop { from { transform: scale(1.5); } }
+@media (prefers-reduced-motion: reduce) { .quick-add[open], .quick-add[open]::backdrop, .quick-add .quantity b { animation: none; } }
+
+/* Popup and link-style buttons match the rest */
+.preview-dialog .btn-ghost { border: 1px solid var(--line); background: white; padding: 0 20px; }
+.storefront .forgot { min-height: 32px; margin-top: 8px; font-size: 12px; }

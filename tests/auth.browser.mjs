@@ -46,6 +46,7 @@ let orderingEnabled = true
 let failBagWriteOnce = false
 let failBranchActivityOnce = false
 let failAdjustmentOnce = false
+let lowFlags = []
 let rejectedAdjustmentKey
 let failProofReviewOnce = false
 let delayNextSalesRead = false
@@ -96,6 +97,7 @@ const reportEvents = [
     gross_merchandise: 10000, discounts: 1000, collections: 9000, net_collections: 9000 },
 ]
 
+const employees = []
 function reportResponse(path, fields, person) {
   const route = path.split('/').at(-1)
   if (!['read_business_report', 'read_sales_report_activity', 'read_best_sellers', 'read_inventory_report_stock'].includes(route)) return
@@ -197,7 +199,13 @@ function catalogResponse(path, fields, person) {
     return [200, { categories: [category], branches, products: catalogProducts,
       stock: quantities.filter((row) => branches.some((branch) => branch.id === row.branch_id)) }]
   }
+  if (path.endsWith('/read_low_stock_flags')) return [200, lowFlags]
+  if (path.endsWith('/set_low_stock_flag')) {
+    lowFlags = fields.p_flagged ? [{ branch_id: fields.p_branch, variant_id: fields.p_variant, flagged_at: '2026-12-11T15:00:00Z' }] : []
+    return [204]
+  }
   if (path.endsWith('/adjust_inventory')) {
+    if (fields.p_delta > 0) lowFlags = []
     assert.ok(branches.some((branch) => branch.id === fields.p_branch_id))
     const row = quantities.find((item) => item.variant_id === fields.p_variant_id && item.branch_id === fields.p_branch_id)
     assert.ok(fields.p_operation_key)
@@ -296,6 +304,12 @@ function mock(request) {
   if (path.endsWith('/read_application_environment')) return [200, applicationEnvironment]
 
   if (path === '/auth/v1/settings') return [200, { mailer_autoconfirm: false, disable_signup: false, external: { email: true } }]
+  if (path.endsWith('/read_staff_accounts')) return [200, { branches: [{ code: 'bacolod', name: 'Bacolod' }], staff: employees }]
+  if (path.endsWith('/create_employee')) {
+    employees.push({ user_id: 'employee-id', name: fields.p_name, email: fields.p_email, active: true, branches: fields.p_branches })
+    return [204]
+  }
+  if (path.endsWith('/reset_staff_password')) return [204]
   if (path === '/auth/v1/signup') {
     assert.ok(fields.code_challenge)
     assert.equal(fields.data.role, undefined)
@@ -577,10 +591,7 @@ try {
     server: { host: 'localhost', port: Number(new URL(origin).port), strictPort: true },
     define: {
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(apiOrigin),
-      'import.meta.env.VITE_APPROVED_SUPABASE_URL': JSON.stringify(apiOrigin),
       'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(testKey),
-      'import.meta.env.VITE_APP_ENV': JSON.stringify('development'),
-      'import.meta.env.VITE_AUTH_CALLBACK_URL': JSON.stringify(origin + '/auth/callback'),
     },
     plugins: [react(), {
       name: 'connected-browser-fixtures',
@@ -680,6 +691,11 @@ try {
       field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? 'change' : 'input', {bubbles:true}));
     })()`)
   }
+  const payWithMock = async () => {
+    await text('Pay with')
+    await field('.mock-payment input', '09170000001')
+    await evaluate('document.querySelector(".mock-payment button[type=submit]").click()')
+  }
   const button = async (label) => {
     const expression = 'Array.from(document.querySelectorAll("button")).find(b => !b.disabled && (b.getAttribute("aria-label") || b.textContent.trim()).startsWith(' + JSON.stringify(label) + '))'
     await expect('!!' + expression, label)
@@ -709,16 +725,6 @@ try {
 
   await mkdir(screenshots, { recursive: true })
   await viewport(1440)
-  applicationEnvironment = 'staging'
-  await open('/account/profile')
-  await text('Sign-in unavailable')
-  assert.ok(!visits.some((request) => /\/auth\/v1\/|read_storefront_catalog|read_account_access/.test(request)),
-    'A mismatched project environment is rejected before Auth or catalog requests')
-  await open('/cart')
-  await text('Shopping bag unavailable')
-  await open('/')
-  await text('Pickup locations and hours are unavailable')
-  await expect(`!document.querySelector('form.subscribe') && !document.body.innerText.includes('Quezon City')`)
   applicationEnvironment = 'development'
   await open('/account/profile')
   await route('/login')
@@ -731,8 +737,6 @@ try {
   await text('Unable to sign in')
   await login('pending')
   await text('Verify your email before signing in')
-  await button('Resend verification email')
-  await text('If the address is eligible')
 
   await open('/register')
   await viewport(390)
@@ -773,6 +777,7 @@ try {
   const catalogPath = apiOrigin + '/rest/v1/rpc/read_storefront_catalog*'
   await call('Network.enable')
   await call('Network.setBlockedURLs', { urls: [catalogPath] })
+  await evaluate("sessionStorage.removeItem('kph-catalog')")
   await open('/shop')
   await text('The catalog could not be loaded')
   await call('Network.setBlockedURLs', { urls: [] })
@@ -794,6 +799,8 @@ try {
   await expect(`document.querySelector('.buy-row button[disabled]') && document.body.innerText.includes('Currently unavailable')`)
   await open('/shop')
   await button('Quick add')
+  await screenshot('quick-add')
+  await button('Add to bag')
   await open('/cart')
   await text('Almost yours')
   const bagBefore = await evaluate('JSON.stringify(Object.entries(localStorage).filter(([key]) => /bag/.test(key)))')
@@ -884,13 +891,14 @@ try {
   await button('GCash')
   // The server can close ordering after the browser loaded a valid quote.
   orderingEnabled = false
-  await button('Place development order')
+  await button('Place order')
+  await payWithMock()
   await text('Ordering is unavailable for this account')
-  await text('Ordering is available only to approved fictional test accounts')
+  await text('Ordering is currently unavailable for this account')
   assert.equal(checkoutOrders.size, 0)
   await button('Back to checkout')
   await route('/checkout')
-  await text('Ordering is available only to approved fictional test accounts')
+  await text('Ordering is currently unavailable for this account')
   await expect('document.querySelector(\'button[form="connected-checkout"]\').disabled')
   orderingEnabled = true
   await open('/checkout')
@@ -900,7 +908,8 @@ try {
   await button('Continue to payment')
   await route('/payment')
   await text('Bacolod')
-  await button('Place development order')
+  await button('Place order')
+  await payWithMock()
   await text('KPH-FICTIONAL-P8')
   await route('/order-confirmation')
   const placedOrder = checkoutOrders.get('a')
@@ -917,7 +926,7 @@ try {
   await open('/account/orders')
   await text('KPH-FICTIONAL-P8')
   await open('/track-order?order=' + placedOrder.id)
-  await text('Development payment instructions')
+  await text('Upload a screenshot of your payment')
   await expect('document.documentElement.scrollWidth === innerWidth', 'Customer order fits viewport')
   await field('.profile-form input[name=reference]', 'DEV-CHROME-PROOF')
   await evaluate(`(() => {
@@ -960,15 +969,7 @@ try {
   await button('Sign out')
   await login('staff')
   await route('/admin/orders')
-  orderingEnabled = false
-  await button('+ New order')
-  await text('Ordering is available only to approved fictional test accounts')
-  await expect('!document.querySelector(\'form[aria-label="New branch order"]\')')
-  await button('Close form')
-  orderingEnabled = true
-  await button('+ New order')
-  await expect('!!document.querySelector(\'form[aria-label="New branch order"]\')')
-  await button('Close form')
+  await expect(`![...document.querySelectorAll('button')].some(b => b.textContent.includes('New order'))`)
   await expect(`!document.querySelector('select[aria-label="Preview role"]')`)
   await button('Open admin menu')
   await text('Store staff')
@@ -1015,6 +1016,27 @@ try {
   await pause(400)
   assert.equal(workspaceReads() - readsBeforeFocus, 1, 'A focus burst coalesces into one catalog read')
   await text('3 on hand · 1 reserved · 2 available')
+  await expect(`![...document.querySelectorAll('button')].some(b => b.textContent === 'Adjust')`)
+  await button('Flag low stock')
+  await text('Flagged low stock')
+  await open('/admin/products')
+  await text('Administrator access required')
+  await open('/admin/reports/sales')
+  await text('Administrator access required')
+  const reportingRequests = visits.filter((request) => request.endsWith('/read_inventory_report_movements')).length
+  await open('/admin/reports/inventory')
+  await text('Administrator access required')
+  assert.equal(visits.filter((request) => request.endsWith('/read_inventory_report_movements')).length, reportingRequests)
+  await open('/admin/login')
+  await route('/admin')
+  await button('Open admin menu')
+  await button('Sign out')
+  await route('/admin/login')
+  await login('admin')
+  await route('/admin')
+  await open('/admin/inventory')
+  await field('.branch-filter select', 'Bacolod')
+  await text('flagged low by staff at Bacolod')
   await button('Adjust')
   await field('input[name=delta]', '2')
   await field('input[name=reason]', 'Fictional browser adjustment')
@@ -1033,27 +1055,11 @@ try {
   await button('History')
   await text('Fictional browser adjustment')
   await button('Close history')
-  await open('/admin/products')
-  await text('Read only')
-  await expect(`![...document.querySelectorAll('button')].some(b => b.textContent.includes('Add product'))`)
-  await open('/admin/reports/sales')
-  await text('Administrator access required')
-  const reportingRequests = visits.filter((request) => request.endsWith('/read_inventory_report_movements')).length
-  await open('/admin/reports/inventory')
-  await text('Administrator access required')
-  assert.equal(visits.filter((request) => request.endsWith('/read_inventory_report_movements')).length, reportingRequests)
-  await open('/admin/login')
-  await route('/admin')
-  await button('Open admin menu')
-  await button('Sign out')
-  await route('/admin/login')
-  await login('admin')
-  await route('/admin')
+  await expect(`!document.querySelector('.low-flag')`, 'Restocking clears the low-stock flag')
   failDirectoryOnce = true
   await open('/admin/customers')
   await text('Could not load the customer directory')
   await button('Retry')
-  await text('Development data')
   await text('Lifetime net collections')
   await text('₱87.55')
   await expect('document.documentElement.scrollWidth === innerWidth', 'Customer directory fits mobile viewport')
@@ -1074,15 +1080,27 @@ try {
   await text('Browser Customer B')
   await button('View Browser Customer B')
   await text('No linked orders')
+  await open('/admin/staff')
+  await button('+ Add employee')
+  await field('input[name=name]', 'Browser Employee')
+  await field('input[name=email]', 'employee@example.invalid')
+  await field('input[name=password]', testPassword)
+  await evaluate('document.querySelector("input[name=branch]").click()')
+  await button('Save employee')
+  await text('Browser Employee can now sign in as an employee.')
+  await text('employee@example.invalid')
+  await screenshot('admin-staff')
+  await button('Reset password for employee@example.invalid')
+  await field('input[name=password]', testPassword)
+  await button('Set password')
+  await text('Browser Employee has a new password.')
   directoryEnvironment = 'production'
   await open('/admin/customers')
-  await text('Production data')
   directoryEnvironment = 'development'
   failVoucherListOnce = true
   await open('/admin/vouchers')
   await text('Could not load vouchers')
   await button('Retry')
-  await text('Development data')
   await text('CHROME-EXPIRED')
   await expect('document.querySelector("table[aria-label=Vouchers] .status.expired")?.textContent === "Expired"')
   await button('+ Add voucher')
@@ -1125,9 +1143,9 @@ try {
   await expect('document.querySelector("table[aria-label=Vouchers] .status.inactive")?.textContent === "Inactive"')
   await open('/admin')
   await text('Review collections, orders and inventory for your branches.')
-  await text('Development data')
   await text('Average collection')
-  await expect(`document.querySelector('.report-net-chart .chart-bar.negative') !== null`)
+  await expect(`document.querySelector('.report-chart b.negative') !== null`)
+  await screenshot('admin-overview-chart')
   await expect(`[...document.querySelectorAll('select[aria-label="Overview branch"] option')].some(option => option.value === ${JSON.stringify(catalogBranches[1].id)})`,
     'Overview branch options finish loading before applying the filter')
   await field('select[aria-label="Overview branch"]', catalogBranches[1].id)
@@ -1218,8 +1236,14 @@ try {
   await text('FIXTURE-REFUND')
   await evaluate('AbortSignal.timeout = window.normalAbortTimeout; delete window.normalAbortTimeout')
   await evaluate(`document.querySelector('table[aria-label="Sales activity"]').closest('section').querySelector('button').click()`)
-  await expect(`window.reportFile === 'sales.csv' && window.reportCsv?.includes('Development data') && window.reportCsv.includes('FIXTURE-REFUND') && window.reportCsv.includes('"-20.55"') && !window.reportCsv.includes('FIXTURE-SETTLED')`)
+  await expect(`window.reportFile === 'sales.csv' && window.reportCsv?.includes('Store data') && window.reportCsv.includes('FIXTURE-REFUND') && window.reportCsv.includes('"-20.55"') && !window.reportCsv.includes('FIXTURE-SETTLED')`)
+  await screenshot('report-sales-charts')
   await open('/admin/reports/best-sellers')
+  await expect('!!document.querySelector(".report-chart li")')
+  await screenshot('report-best-charts')
+  await evaluate('document.querySelector(".report-chart button.chart-row").click()')
+  await expect('!!document.querySelector("[aria-label^=\\"Back:\\"]")')
+  await screenshot('report-best-drill')
   await text('Top variants')
   await text('Inspected restocks')
   await open('/admin/reports/customers')

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { demoCsv } from '../src/admin/csv.ts'
+import { toCsv } from '../src/admin/csv.ts'
 import { chartBuckets, displayStatus, needsAction, orderTotal, periodStart, productStock, rankLines, saleOrders, setStock, shiftDay, stockByProduct } from '../src/admin/metrics.ts'
 import { averageCollection, inventorySummary, netCollectionBuckets } from '../src/admin/reports/report-calculations.ts'
 import { manilaVoucherInput, parseVoucherForm } from '../src/admin/vouchers/voucher-input.ts'
@@ -88,9 +88,9 @@ test('daily and monthly charts and seller ranks derive from sample rows', () => 
 })
 
 test('CSV identifies demonstration data, quotes fields and neutralizes formula-like text', () => {
-  const csv = demoCsv(['Name', 'Name with quoting', 'Number'], [
+  const csv = toCsv(['Name', 'Name with quoting', 'Number'], [
     ['  =1+1', 'Demo, "Fan"', 4], ['@DEMO', '＠DEMO', -3], ['\tDemo', '+DEMO', 0],
-  ])
+  ], 'Demonstration data')
   assert.match(csv, /^"Dataset","Name","Name with quoting","Number"/)
   assert.match(csv, /"Demonstration data","Text:   =1\+1","Demo, ""Fan""","4"/)
   assert.match(csv, /"Text: @DEMO","Text: ＠DEMO","-3"/)

@@ -1,3 +1,5 @@
+import { pageCache } from '../../services/page-cache'
+import Skeleton from '../../admin/components/Skeleton'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../services/supabase'
 import type { Json } from '../../services/database.types'
@@ -12,7 +14,7 @@ function addressFields(value: Json) {
 }
 
 export function ConnectedProfile({ customerId }: { customerId: string }) {
-  const [profile, setProfile] = useState<CustomerProfile>()
+  const [profile, setProfile] = useState<CustomerProfile | undefined>(() => pageCache.get('profile:' + customerId) as CustomerProfile | undefined)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
@@ -24,7 +26,9 @@ export function ConnectedProfile({ customerId }: { customerId: string }) {
       if (cancel.signal.aborted) return
       if (result.error || !result.data) { setFailed(true); return }
       const data = result.data
-      setProfile({ fullName: data.display_name, email: data.email ?? '', phone: data.phone ?? '', favoriteArtist: data.favorite_artist })
+      const next = { fullName: data.display_name, email: data.email ?? '', phone: data.phone ?? '', favoriteArtist: data.favorite_artist }
+      pageCache.set('profile:' + customerId, next)
+      setProfile(next)
     }
     void load().catch(() => { if (!cancel.signal.aborted) setFailed(true) })
     return () => cancel.abort()
@@ -32,13 +36,14 @@ export function ConnectedProfile({ customerId }: { customerId: string }) {
 
   if (failed) return <p role="alert">Your profile could not be loaded.{' '}
     <Button variant="ghost" onClick={() => { setFailed(false); setAttempt((value) => value + 1) }}>Retry profile</Button></p>
-  if (!profile) return <p role="status">Loading profile…</p>
+  if (!profile) return <Skeleton label="Loading profile…" />
 
   return <ProfileEditor connected profile={profile} onSave={async (next) => {
     const { error } = await supabase!.rpc('update_customer_profile', {
       p_name: next.fullName, p_phone: next.phone, p_favorite_artist: next.favoriteArtist,
     })
     if (error) throw error
+    pageCache.set('profile:' + customerId, next)
     setProfile(next)
   }} />
 }
@@ -96,7 +101,7 @@ export function ConnectedAddresses({ customerId }: { customerId: string }) {
 
   if (failed) return <p role="alert">Your addresses could not be loaded.{' '}
     <Button variant="ghost" onClick={() => { setFailed(false); setAttempt((value) => value + 1) }}>Retry addresses</Button></p>
-  if (!addresses) return <p role="status">Loading saved addresses…</p>
+  if (!addresses) return <Skeleton label="Loading saved addresses…" />
 
   return <>
     {stale && <p role="status">Your change was saved. The latest addresses could not be loaded.{' '}

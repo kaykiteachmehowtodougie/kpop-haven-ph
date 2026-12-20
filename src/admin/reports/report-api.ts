@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Fulfillment, OrderSummary, PaymentMethod } from '../../services/orders'
 import { supabase } from '../../services/supabase'
+import { pageCache } from '../../services/page-cache'
 import { readDeadline } from '../../services/read-deadline'
 
 export type ReportEnvironment = 'development' | 'production'
@@ -77,19 +78,24 @@ export async function readSalesActivity(range: ReportRange, signal: AbortSignal,
   return data as unknown as SalesActivity[]
 }
 
-export function useReport<T>(load: (signal: AbortSignal) => Promise<T>, enabled = true) {
+export function useReport<T>(load: (signal: AbortSignal) => Promise<T>, enabled = true, cacheKey?: string) {
   const [result, setResult] = useState<{ load: typeof load; retry: number; data?: T }>()
   const [retry, setRetry] = useState(0)
   useEffect(() => {
     if (!enabled) return
     const controller = new AbortController()
     void load(readDeadline(controller.signal)).then((data) => {
-      if (!controller.signal.aborted) setResult({ load, retry, data })
+      if (controller.signal.aborted) return
+      if (cacheKey) pageCache.set(cacheKey, data)
+      setResult({ load, retry, data })
     }).catch(() => {
-      if (!controller.signal.aborted) setResult({ load, retry })
+      if (controller.signal.aborted) return
+      if (cacheKey) pageCache.delete(cacheKey)
+      setResult({ load, retry })
     })
     return () => controller.abort()
-  }, [enabled, load, retry])
-  const current = enabled && result?.load === load && result.retry === retry ? result : undefined
-  return { data: current?.data, error: Boolean(current && current.data === undefined), retry: () => setRetry((value) => value + 1) }
+  }, [cacheKey, enabled, load, retry])
+  const shown = enabled && result?.load === load ? result : undefined
+  const cached = enabled && cacheKey && !shown ? pageCache.get(cacheKey) as T | undefined : undefined
+  return { data: shown ? shown.data : cached, error: Boolean(shown && shown.retry === retry && shown.data === undefined), retry: () => setRetry((value) => value + 1) }
 }

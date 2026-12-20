@@ -36,10 +36,7 @@ export type CheckoutOptions = OrderingAvailability & {
   phone: string | null
 }
 
-export function orderingUnavailable(environment: OrderingAvailability['environment']) {
-  return environment === 'development' || environment === 'staging'
-    ? 'Ordering is available only to approved fictional test accounts.' : 'Ordering is currently unavailable.'
-}
+export const orderingUnavailable = 'Ordering is currently unavailable for this account.'
 
 function client() {
   if (!supabase) throw new Error('Checkout connection is unavailable.')
@@ -72,12 +69,6 @@ export async function readCheckoutOptions(signal: AbortSignal): Promise<Checkout
   const { data, error } = await client().rpc('read_checkout_options').abortSignal(signal)
   if (error) throw error
   return data as CheckoutOptions
-}
-
-export async function readWalkInAvailability(signal: AbortSignal): Promise<OrderingAvailability> {
-  const { data, error } = await client().rpc('read_walk_in_availability').abortSignal(signal)
-  if (error) throw error
-  return data as OrderingAvailability
 }
 
 function args(options: CheckoutSelection) {

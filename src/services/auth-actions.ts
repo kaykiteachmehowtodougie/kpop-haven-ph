@@ -4,16 +4,14 @@ import { authCallbackUrl, registrationRequiresConfirmation, supabase } from './s
 const requested = 'If the address is eligible, check your inbox for the link.'
 const emailError = 'We could not request the email. Try again later.'
 
-export async function requestAuthEmail(email: string, resend: boolean) {
+export async function requestAuthEmail(email: string) {
   const client = supabase
   const redirectTo = authCallbackUrl()
   if (!client || !redirectTo) return 'Email verification and recovery are unavailable on this site.'
   if (!validEmail(email)) return 'Enter a valid email address.'
 
   try {
-    const { error } = resend
-      ? await client.auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirectTo } })
-      : await client.auth.resetPasswordForEmail(email, { redirectTo })
+    const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo })
     return error && !['user_not_found', 'user_already_exists', 'email_exists'].includes(error.code ?? '')
       ? emailError : requested
   } catch {
@@ -57,7 +55,7 @@ export async function signInWithPassword(email: string, password: string) {
   if (!validEmail(email) || !password) return 'Enter a valid email address and password.'
   try {
     const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error?.code === 'email_not_confirmed') return 'Verify your email before signing in. You can resend the verification link.'
+    if (error?.code === 'email_not_confirmed') return 'Verify your email before signing in. Check your inbox for the verification link.'
     if (error) return 'Unable to sign in. Check your email and password and try again.'
     return ''
   } catch {

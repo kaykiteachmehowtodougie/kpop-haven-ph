@@ -4,10 +4,10 @@ import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../../services/auth-context'
 import { checkoutError, findCheckoutOrder, orderingUnavailable, readCheckoutOptions, reviewCheckout, submitCheckout,
   type CheckoutPayment, type CheckoutQuote, type OrderingAvailability } from '../../services/checkout'
-import { configuredEnvironment } from '../../services/supabase'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { useStorefront } from '../StorefrontContext'
 import { readAttempt, recoverOrder, saveAttempt } from '../checkout/checkout-request'
+import MockPaymentDialog from '../checkout/MockPaymentDialog'
 import ConnectedCheckoutSummary from '../checkout/ConnectedCheckoutSummary'
 import Button from '../components/Button'
 
@@ -26,14 +26,13 @@ export default function ConnectedPaymentPage() {
   const [retry, setRetry] = useState(0)
   const [requestError, setRequestError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [paying, setPaying] = useState(false)
   const attempt = useRef<ReturnType<typeof readAttempt>>(identity ? readAttempt(identity) : undefined)
   const active = useRef(false)
   const current = result?.selection === selection ? result : undefined
   const quote = current?.data
   const quoteError = current?.error
-  const environment = current?.availability?.environment ?? configuredEnvironment ?? null
   const placementAllowed = current?.availability?.placement_allowed === true
-  const testing = environment === 'development' || environment === 'staging'
 
   useEffect(() => {
     if (!identity) return
@@ -71,6 +70,7 @@ export default function ConnectedPaymentPage() {
     if (attempt.current?.review !== quote.key) attempt.current = { key: crypto.randomUUID(), review: quote.key }
     const request = attempt.current
     saveAttempt(identity, request)
+    setPaying(false)
     active.current = true
     setBusy(true)
     setRequestError('')
@@ -101,9 +101,8 @@ export default function ConnectedPaymentPage() {
   return <div className="checkout-page content-section">
     <Button variant="ghost" disabled={busy} onClick={() => navigate('/checkout')}><ArrowLeft size={15} /> Back to checkout</Button>
     <div className="checkout-title">
-      <span className="kicker">{environment === 'development' ? 'Development checkout' : environment === 'staging' ? 'Staging checkout' : 'Checkout'}</span>
+      <span className="kicker">Checkout</span>
       <h1>Review and place your order</h1>
-      {testing && <p>Select a payment method for the fictional order. This checkout does not collect payments.</p>}
       <div className="steps"><span>1 Details</span><i /><span className="active">2 Payment</span><i /><span>3 Done</span></div>
     </div>
     <div className="checkout-layout">
@@ -111,7 +110,7 @@ export default function ConnectedPaymentPage() {
         <div className="form-title"><span><CreditCard size={17} /></span><div><h2>Payment method</h2><p>Eligibility is checked against the current cart and destination.</p></div></div>
         {!selection && <p>Complete your delivery or pickup details first. <Link to="/checkout">Return to checkout</Link></p>}
         {selection && !current && <p role="status">Checking current prices and stock…</p>}
-        {current?.availability && !placementAllowed && <p role="status">{orderingUnavailable(environment)}</p>}
+        {current?.availability && !placementAllowed && <p role="status">{orderingUnavailable}</p>}
         {selection && quoteError && <p className="error-box" role="alert">{quoteError} <Button variant="ghost" onClick={() => setRetry((n) => n + 1)}>Review again</Button></p>}
         {quote && selection && <>
           <div className="method-grid">
@@ -124,14 +123,16 @@ export default function ConnectedPaymentPage() {
             </button>)}
           </div>
           {!currentBag && <p role="status">Your bag changed. <Link to="/checkout">Review checkout details again</Link>.</p>}
-          <Button className="full" disabled={busy || !placementAllowed || !currentBag} onClick={place}>
-            {busy ? 'Placing order…' : requestError ? 'Retry order' : environment === 'development' ? 'Place development order'
-              : environment === 'staging' ? 'Place staging order' : 'Place order'}
+          <Button className="full" disabled={busy || !placementAllowed || !currentBag}
+            onClick={() => ['cod', 'cash_pickup'].includes(selection.payment) ? void place() : setPaying(true)}>
+            {busy ? 'Placing order…' : requestError ? 'Retry order' : 'Place order'}
           </Button>
         </>}
         {requestError && <p className="error-box" role="alert">{requestError}</p>}
       </section>
       <ConnectedCheckoutSummary quote={quote} />
     </div>
+    {paying && quote && selection && <MockPaymentDialog method={paymentLabels[selection.payment]}
+      total={(quote.subtotal - quote.discount + quote.shipping) / 100} onClose={() => setPaying(false)} onPaid={() => void place()} />}
   </div>
 }

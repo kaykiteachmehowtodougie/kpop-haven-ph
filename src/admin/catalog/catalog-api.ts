@@ -41,9 +41,7 @@ export class CatalogWorkspaceError extends Error {
 }
 
 export async function readCatalogWorkspace(signal: AbortSignal, administrator: boolean): Promise<CatalogWorkspace> {
-  const { data, error, status } = await client().rpc('read_catalog_workspace').abortSignal(readDeadline(signal))
-  if (error) throw new CatalogWorkspaceError(status === 401 || status === 403 || error.code === '42501')
-  const payload = data as WorkspacePayload
+  const workspace = client().rpc('read_catalog_workspace').abortSignal(readDeadline(signal)).then((result) => result)
   const galleryRows: (GalleryRecord & { product_id: string })[] = []
   const pageSize = 500
   for (let offset = 0; administrator && !signal.aborted; offset += pageSize) {
@@ -54,6 +52,9 @@ export async function readCatalogWorkspace(signal: AbortSignal, administrator: b
     galleryRows.push(...rows)
     if (rows.length < pageSize) break
   }
+  const { data, error, status } = await workspace
+  if (error) throw new CatalogWorkspaceError(status === 401 || status === 403 || error.code === '42501')
+  const payload = data as WorkspacePayload
   signal.throwIfAborted()
   const images = await catalogImageUrls([...galleryRows.map((image) => image.asset_path),
     ...payload.products.flatMap((item) => item.image ? [item.image] : [])], administrator ? 'admin' : 'staff')

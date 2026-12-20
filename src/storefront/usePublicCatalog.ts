@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { products as demoProducts, type Product } from '../features/catalog/products'
+import type { Product } from '../features/catalog/products'
 import { readPublicCatalog } from '../services/public-catalog'
 import { appMode } from '../services/supabase'
 
@@ -8,12 +8,21 @@ type Catalog = { products: Product[]; catalogStatus: 'loading' | 'ready' | 'erro
 const focusRefreshMs = 30_000
 const refreshMs = 60_000
 
+const cacheKey = 'kph-catalog'
+// Signed image links last ten minutes, so an older copy is not reused.
+function cached(): Product[] | undefined {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(cacheKey) ?? 'null') as { at: number; products: Product[] } | null
+    return saved && Date.now() - saved.at < 8 * 60_000 ? saved.products : undefined
+  } catch { return undefined }
+}
+
 export function usePublicCatalog() {
-  const [state, setState] = useState<Catalog>(() => ({
-    products: appMode === 'demo' ? demoProducts : [],
-    catalogStatus: appMode === 'demo' ? 'ready' : appMode === 'connected' ? 'loading' : 'error',
-    catalogStale: false,
-  }))
+  const [state, setState] = useState<Catalog>(() => {
+    const saved = appMode === 'connected' ? cached() : undefined
+    return saved ? { products: saved, catalogStatus: 'ready', catalogStale: false }
+      : { products: [], catalogStatus: appMode === 'connected' ? 'loading' : 'error', catalogStale: false }
+  })
   const [request, setRequest] = useState(0)
   useEffect(() => {
     if (appMode !== 'connected') return
@@ -25,7 +34,11 @@ export function usePublicCatalog() {
       active = controller
       lastStart = Date.now()
       void readPublicCatalog(controller.signal).then(
-        (products) => { if (!controller.signal.aborted) setState({ products, catalogStatus: 'ready', catalogStale: false }) },
+        (products) => {
+          if (controller.signal.aborted) return
+          try { sessionStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), products })) } catch { /* storage full or blocked */ }
+          setState({ products, catalogStatus: 'ready', catalogStale: false })
+        },
         () => { if (!controller.signal.aborted) setState((current) => current.catalogStatus === 'ready'
           ? { ...current, catalogStale: true }
           : { products: [], catalogStatus: 'error', catalogStale: false }) },

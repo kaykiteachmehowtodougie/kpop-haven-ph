@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { DataTable, Dialog } from '../components/Workspace'
 import { useAdmin } from '../context'
 import type { AdminProduct, Branch, StockRow } from '../model'
+import { setLowStockFlag, type LowStockFlag } from './low-stock-api'
 import { adjustInventory, readInventoryHistory, type Movement } from './catalog-api'
 
 const dateTime = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' })
@@ -38,8 +39,10 @@ function History({ branchId, variantId }: { branchId: string; variantId: string 
   </>
 }
 
-export default function ConnectedStockControl({ product, branch, balances }: { product: AdminProduct; branch: Branch; balances?: StockRow[] }) {
-  const { catalog, refreshCatalog } = useAdmin()
+export default function ConnectedStockControl({ product, branch, balances, flags, onFlagged }: {
+  product: AdminProduct; branch: Branch; balances?: StockRow[]; flags?: LowStockFlag[]; onFlagged: () => void
+}) {
+  const { catalog, refreshCatalog, role } = useAdmin()
   const [variantId, setVariant] = useState(product.variants[0]?.id ?? '')
   const [dialog, setDialog] = useState<'adjust' | 'history'>()
   const [busy, setBusy] = useState(false)
@@ -51,6 +54,26 @@ export default function ConnectedStockControl({ product, branch, balances }: { p
   const branchId = catalog?.branchIds[branch]
   if (!variant || !branchId) return <span className="read-only">Stock unavailable</span>
   const row = balances?.find((item) => item.variantId === variant.id)
+
+  const flagged = flags?.some((item) => item.branch_id === branchId && item.variant_id === variant.id) ?? false
+
+  async function toggleFlag() {
+    if (saving.current || !variant || !branchId) return
+    saving.current = true
+    setBusy(true)
+    setMessage('')
+    setError('')
+    try {
+      await setLowStockFlag(branchId, variant.id, !flagged)
+      setMessage(flagged ? 'Flag removed.' : 'Flagged as low stock.')
+      onFlagged()
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'The flag could not be saved.')
+    } finally {
+      saving.current = false
+      setBusy(false)
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -77,6 +100,7 @@ export default function ConnectedStockControl({ product, branch, balances }: { p
       setMessage('Stock adjustment saved.')
       setDialog(undefined)
       refreshCatalog()
+      onFlagged()
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Stock adjustment could not be confirmed.')
     } finally {
@@ -90,11 +114,15 @@ export default function ConnectedStockControl({ product, branch, balances }: { p
       {product.variants.map((item) => <option key={item.id} value={item.id}>{item.label} · {item.sku}</option>)}
     </select>
     <small>{row ? `${row.onHand ?? '—'} on hand · ${row.reserved ?? '—'} reserved · ${row.quantity} available` : 'No balance recorded for this variant.'}</small>
+    {flagged && <span className="low-flag">⚑ Flagged low stock</span>}
     <div className="table-actions">
-      {!product.archived && <button className="row-action" type="button" onClick={() => { setError(''); setMessage(''); setDialog('adjust') }}>Adjust</button>}
+      {!product.archived && (role === 'admin' ? flagged : true) && <button className="row-action" type="button" disabled={busy}
+        onClick={() => void toggleFlag()}>{flagged ? 'Remove flag' : 'Flag low stock'}</button>}
+      {!product.archived && role === 'admin' && <button className="row-action" type="button" onClick={() => { setError(''); setMessage(''); setDialog('adjust') }}>Adjust</button>}
       <button className="row-action" type="button" onClick={() => setDialog('history')}>History</button>
     </div>
     {message && <small role="status">{message}</small>}
+    {error && dialog !== 'adjust' && <small className="form-error" role="alert">{error}</small>}
     {dialog === 'history' && <Dialog title={branch + ' stock history · ' + variant.label} close={() => setDialog(undefined)}>
       <History branchId={branchId} variantId={variant.id} />
       <button className="row-action" type="button" onClick={() => setDialog(undefined)}>Close history</button>

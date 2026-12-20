@@ -1,23 +1,22 @@
+import { readLowStockFlags } from '../catalog/low-stock-api'
+import { useReport } from '../reports/report-api'
+import Skeleton from '../components/Skeleton'
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { money } from '../../utils/money'
 import { categories } from '../../features/catalog/categories'
 import { useAdmin } from '../context'
-import { lowStockThreshold, stockByProduct } from '../metrics'
-import type { AdminProduct, Branch, StockRow } from '../model'
+import { stockByProduct } from '../metrics'
+import type { AdminProduct, Branch } from '../model'
 import Icon from '../components/Icon'
-import { Confirm, DataTable, Dialog, Notice, PageHeading, Status } from '../components/Workspace'
-import ProductForm from '../catalog/ProductForm'
-import StockControl from '../catalog/StockControl'
+import { DataTable, Dialog, Notice, PageHeading, Status } from '../components/Workspace'
 import ConnectedProductForm from '../catalog/ConnectedProductForm'
 import ConnectedStockControl from '../catalog/ConnectedStockControl'
-import { ProcurementInventoryPreview } from '../receiving/ReceivingLinks'
 import { archiveListing, cleanupCatalogImages, publishListing } from '../catalog/catalog-api'
 
 export default function CatalogPage({ inventory = false }: { inventory?: boolean }) {
-  const { role, products: demoOrActive, stock, setProducts, setInventory, availableBranches,
-    connected, catalog, catalogError, refreshCatalog } = useAdmin()
-  const products = connected ? catalog?.products ?? [] : demoOrActive
+  const { role, stock, availableBranches, catalog, catalogError, refreshCatalog } = useAdmin()
+  const products = catalog?.products ?? []
   const [requestedBranch, setBranch] = useState<Branch>()
   const branch = requestedBranch && availableBranches.includes(requestedBranch) ? requestedBranch : availableBranches[0]
   const stockBranch = inventory ? branch : undefined
@@ -41,17 +40,11 @@ export default function CatalogPage({ inventory = false }: { inventory?: boolean
   const visible = products.filter((item) => {
     const search = [item.name, item.artist, item.supplier, ...item.variants.flatMap((entry) => [entry.label, entry.sku ?? item.sku])].join(' ').toLowerCase()
     return (!inventory || branch) && terms.every((term) => search.includes(term)) &&
-      (!connected || Boolean(item.archived) === archivedOnly) && (!category || item.category === category) &&
+      Boolean(item.archived) === archivedOnly && (!category || item.category === category) &&
       (!artist || item.artist === artist) && (!supplier || item.supplier === supplier)
   })
   const hasFilters = !!(query || category || artist || supplier || archivedOnly)
   const branchesTotal = stock.filter((item) => item.branch === branch).reduce((total, item) => total + item.quantity, 0)
-
-  function save(product: AdminProduct, initial: StockRow[]) {
-    setProducts((rows) => editing ? rows.map((row) => row.id === product.id ? product : row) : [...rows, product])
-    if (initial.length) setInventory((rows) => [...rows, ...initial])
-    setAdding(false); setEditing(undefined); setNotice('Sample product saved.')
-  }
 
   function saved(cleanupFailed?: boolean) {
     refreshCatalog()
@@ -104,28 +97,32 @@ export default function CatalogPage({ inventory = false }: { inventory?: boolean
     if (removing) void updateListing(removing, reason)
   }
 
+  const flags = useReport(readLowStockFlags, inventory, 'low-stock-flags')
+  const flaggedHere = flags.data?.filter((item) => branch && item.branch_id === catalog?.branchIds[branch]).length
+
   return <>
     <PageHeading title={inventory ? 'Inventory' : 'Products'} description={inventory
-      ? connected ? 'Review available stock, adjustments and movement history by branch.' : 'Review and adjust local sample stock for each branch.'
-      : connected ? 'Manage listings, variants, pricing and storefront visibility.' : 'Manage product listings, variants, pricing and stock in this preview.'} />
+      ? admin ? 'Review available stock, adjustments and movement history by branch.'
+        : 'Check stock at your branch and flag items that are running low.'
+      : 'Manage listings, variants, pricing and storefront visibility.'} />
     <section className="workspace-tools"><div className="management-summary">
-      <strong>{connected && !catalog || inventory && !branch ? '—' : inventory ? branchesTotal : products.filter((item) => !item.archived).length}</strong>
-      <span>{inventory ? branch ? `${connected ? 'available units at' : 'units at'} ${branch} Branch` : 'branch unavailable' : 'product listings'}</span>
+      <strong>{!catalog || inventory && !branch ? '—' : inventory ? branchesTotal : products.filter((item) => !item.archived).length}</strong>
+      <span>{inventory ? branch ? `available units at ${branch} Branch` : 'branch unavailable' : 'product listings'}</span>
     </div>
-      {inventory && connected && <Link className="row-action" to={admin ? '/admin/reports/inventory' : '/admin'}>{admin ? 'Low-stock report' : 'Branch activity'}</Link>}
-      {!inventory && admin && (!connected || catalog) && <button className="primary" type="button" disabled={savingProduct || busy}
+      {inventory && <Link className="row-action" to={admin ? '/admin/reports/inventory' : '/admin'}>{admin ? 'Low-stock report' : 'Branch activity'}</Link>}
+      {!inventory && admin && catalog && <button className="primary" type="button" disabled={savingProduct || busy}
         onClick={() => { setNotice(''); setAdding(!adding) }}>{adding ? 'Close form' : '+ Add product'}</button>}
-      {!inventory && admin && connected && catalog && !adding && <button className="row-action" type="button"
+      {!inventory && admin && catalog && !adding && <button className="row-action" type="button"
         disabled={busy} onClick={() => void cleanupImages()}>Clean up unused images</button>}
     </section>
     <Notice text={notice} dismiss={() => setNotice('')} />
-    {connected && (!catalog || catalogError) && <p role={catalogError ? 'alert' : 'status'}>{catalogError || 'Loading catalog…'}{' '}
+    {inventory && admin && branch && !!flaggedHere && <p className="low-flag-banner" role="status">⚑ {flaggedHere} {flaggedHere === 1 ? 'item' : 'items'} flagged low by staff at {branch}.</p>}
+    {!catalog && !catalogError && <Skeleton label="Loading catalog…" />}
+    {catalogError && <p role="alert">{catalogError}{' '}
       {catalog && catalogError && 'Showing the last loaded catalog and balances. '}
       {catalogError && <button className="row-action" type="button" onClick={refreshCatalog}>Retry catalog</button>}</p>}
     {failure && !removing && <p className="form-error" role="alert">{failure}</p>}
-    {!inventory && admin && adding && (connected
-      ? <ConnectedProductForm close={() => setAdding(false)} saved={saved} onBusyChange={setSavingProduct} />
-      : <ProductForm catalog={products} close={() => setAdding(false)} save={save} />)}
+    {!inventory && admin && adding && <ConnectedProductForm close={() => setAdding(false)} saved={saved} onBusyChange={setSavingProduct} />}
     <section className="product-filter-bar panel" aria-label="Product filters">
       <label className="product-search"><Icon name="search" size={16} /><input aria-label="Search products" value={query}
         placeholder="Search products, variants, SKUs or suppliers…" onChange={(event) => setQuery(event.target.value)} /></label>
@@ -143,14 +140,14 @@ export default function CatalogPage({ inventory = false }: { inventory?: boolean
       <label><span>Supplier</span><select value={supplier} onChange={(event) => setSupplier(event.target.value)}>
         <option value="">All</option>{options('supplier').map((value) => <option key={value}>{value}</option>)}
       </select></label>
-      {connected && <label className="catalog-check"><input type="checkbox" checked={archivedOnly}
-        onChange={(event) => setArchivedOnly(event.target.checked)} /> Archived listings</label>}
+      <label className="catalog-check"><input type="checkbox" checked={archivedOnly}
+        onChange={(event) => setArchivedOnly(event.target.checked)} /> Archived listings</label>
       {hasFilters && <button className="clear-filters" type="button"
         onClick={() => { setQuery(''); setCategory(''); setArtist(''); setSupplier(''); setArchivedOnly(false) }}>Clear filters</button>}
     </section>
     <section className="panel data-panel">
       <DataTable label={inventory && branch ? branch + ' inventory' : inventory ? 'Inventory' : 'Products'} columns={['Product', 'Category', 'Group', 'Supplier', 'Price', 'Stock', 'Status', 'Actions']}
-        empty={!visible.length ? connected && !catalog ? catalogError ? 'Catalog unavailable.' : 'Loading catalog…'
+        empty={!visible.length ? !catalog ? catalogError ? 'Catalog unavailable.' : 'Loading catalog…'
           : inventory && !branch ? 'No available branch.' : hasFilters ? 'No matching products.' : 'No products listed.' : undefined}>
         {visible.map((product) => {
           const balance = balances.get(product.id)
@@ -161,31 +158,28 @@ export default function CatalogPage({ inventory = false }: { inventory?: boolean
               <div><strong>{product.name}</strong><small className="branch-name">{inventory ? branch + ' Branch' : product.sku}</small></div>
             </div></td>
             <td>{product.category}</td><td>{product.artist || '—'}</td><td>{product.supplier || '—'}</td>
-            <td>{connected && !product.variants.length ? '—' : money(product.price)}</td>
-            <td><strong>{connected && !hasBalance ? '—' : total}</strong>{inventory && <small className="branch-name">Branch total</small>}</td>
-            <td>{connected && !inventory && <Status value={product.archived ? 'Archived' : product.published ? 'Published' : 'Draft'} />}
-              {(!connected || inventory) && <Status value={connected && product.preorder ? 'Display only' : connected && !hasBalance ? 'No balance recorded'
-                : total === 0 ? 'Out of stock' : !connected && total <= lowStockThreshold ? 'Low stock' : connected ? 'In stock' : 'Active'} />}</td>
-            <td>{inventory && branch ? connected
-              ? <ConnectedStockControl key={product.id + ':' + branch} product={product} branch={branch} balances={balance?.rows} />
-              : <StockControl key={product.id + ':' + branch} product={product} branch={branch} balances={balance?.rows} /> : admin && !product.archived ? <div className="table-actions">
+            <td>{!product.variants.length ? '—' : money(product.price)}</td>
+            <td><strong>{!hasBalance ? '—' : total}</strong>{inventory && <small className="branch-name">Branch total</small>}</td>
+            <td>{!inventory && <Status value={product.archived ? 'Archived' : product.published ? 'Published' : 'Draft'} />}
+              {inventory && <Status value={product.preorder ? 'Display only' : !hasBalance ? 'No balance recorded'
+                : total === 0 ? 'Out of stock' : 'In stock'} />}</td>
+            <td>{inventory && branch
+              ? <ConnectedStockControl key={product.id + ':' + branch} product={product} branch={branch} balances={balance?.rows} flags={flags.data} onFlagged={flags.retry} /> : admin && !product.archived ? <div className="table-actions">
               <button className="row-action" type="button" disabled={busy} aria-label={'Edit ' + product.name}
                 onClick={() => { setNotice(''); setEditing(product) }}>Edit</button>
-              {connected && <button className="row-action" type="button" disabled={busy} onClick={() => void updateListing(product)}>
-                {product.published ? 'Unpublish' : 'Publish'}</button>}
-              <button className="danger-action" type="button" aria-label={(connected ? 'Archive ' : 'Remove ') + product.name}
-                disabled={busy} onClick={() => { setNotice(''); setFailure(''); setRemoving(product) }}>{connected ? 'Archive' : 'Remove'}</button>
+              <button className="row-action" type="button" disabled={busy} onClick={() => void updateListing(product)}>
+                {product.published ? 'Unpublish' : 'Publish'}</button>
+              <button className="danger-action" type="button" aria-label={'Archive ' + product.name}
+                disabled={busy} onClick={() => { setNotice(''); setFailure(''); setRemoving(product) }}>Archive</button>
             </div> : <span className="read-only">Read only</span>}</td>
           </tr>
         })}
       </DataTable>
     </section>
-    {!connected && admin && inventory && <ProcurementInventoryPreview />}
-    {admin && editing && <Dialog title={connected ? 'Edit product' : 'Edit sample product'} close={() => { if (!savingProduct) setEditing(undefined) }}>
-      {connected ? <ConnectedProductForm product={editing} close={() => setEditing(undefined)} saved={saved} onBusyChange={setSavingProduct} />
-        : <ProductForm product={editing} catalog={products} close={() => setEditing(undefined)} save={save} />}
+    {admin && editing && <Dialog title="Edit product" close={() => { if (!savingProduct) setEditing(undefined) }}>
+      <ConnectedProductForm product={editing} close={() => setEditing(undefined)} saved={saved} onBusyChange={setSavingProduct} />
     </Dialog>}
-    {admin && removing && connected && <Dialog title="Archive product?" close={() => { if (!busy) setRemoving(undefined) }}>
+    {admin && removing && <Dialog title="Archive product?" close={() => { if (!busy) setRemoving(undefined) }}>
       <p>Archive {removing.name} and remove it from the storefront. Previous orders and stock history remain available.</p>
       <form className="admin-form" onSubmit={archive}>
         <label>Archive reason<input name="reason" required disabled={busy} /></label>
@@ -194,11 +188,5 @@ export default function CatalogPage({ inventory = false }: { inventory?: boolean
         <button className="danger-action" type="submit" disabled={busy}>{busy ? 'Archiving…' : 'Confirm archive'}</button>
       </form>
     </Dialog>}
-    {admin && removing && !connected && <Confirm title="Remove sample product?" message={'Remove ' + removing.name + ' from the local catalog? Historical sample lines retain their names.'}
-      close={() => setRemoving(undefined)} accept={() => {
-        setProducts((rows) => rows.filter(({ id }) => id !== removing.id))
-        setInventory((rows) => rows.filter(({ productId }) => productId !== removing.id))
-        setRemoving(undefined); setNotice('Sample product removed.')
-      }} />}
   </>
 }

@@ -40,7 +40,7 @@ export default function ReportTable({ title, file, columns, rows, currency = [],
   }
 
   return <section className="panel orders-panel">
-    <PanelHead title={title} description={[rows.length + (dataset ? ' rows' : ' sample rows'), scope].filter(Boolean).join(' · ')}>
+    <PanelHead title={title} description={[rows.length + ' rows', scope].filter(Boolean).join(' · ')}>
       <div className="table-actions">
         <button type="button" disabled={!rows.length || exporting} onClick={() => void download()}>
           {exporting ? 'Preparing CSV…' : 'Download CSV'}

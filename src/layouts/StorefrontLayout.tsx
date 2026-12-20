@@ -24,7 +24,7 @@ function StorefrontShell() {
       <a className="skip-link" href="#main-content">Skip to content</a>
       {!standalone && <StorefrontHeader key={pathname} />}
       <main id="main-content" tabIndex={-1}>
-        <Suspense fallback={<p className="content-section" role="status">Loading page…</p>}><Outlet /></Suspense>
+        <Suspense fallback={<p className="content-section spinner-text" role="status">Loading page…</p>}><Outlet /></Suspense>
       </main>
       {!standalone && !inCheckout && <StorefrontFooter />}
       <div role="status" aria-live="polite">

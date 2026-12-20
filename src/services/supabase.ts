@@ -23,31 +23,16 @@ type ClientDatabase = {
 }
 
 const configuration = resolveBackendConfiguration({
-  url: import.meta.env.VITE_SUPABASE_URL?.trim(), approvedUrl: import.meta.env.VITE_APPROVED_SUPABASE_URL?.trim(),
-  key: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim(), environment: import.meta.env.VITE_APP_ENV?.trim(),
-  callback: import.meta.env.VITE_AUTH_CALLBACK_URL?.trim(),
+  url: import.meta.env.VITE_SUPABASE_URL?.trim(), key: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim(),
 }, window.location.origin)
 
-export const configuredEnvironment = configuration.mode === 'connected' ? configuration.environment : undefined
-export const internalDemoBuild = import.meta.env.VITE_INTERNAL_DEMO === 'true'
 export let appMode: BackendConfiguration['mode'] = configuration.mode
 export let supabase: SupabaseClient<ClientDatabase> | null = null
 
 export async function initializeBackend() {
   if (configuration.mode !== 'connected') return
-  if (internalDemoBuild && configuration.environment !== 'development') {
-    appMode = 'unavailable'
-    return
-  }
   try {
-    // Check the project's own environment before creating a client or sending any session credentials.
-    const verification = fetch(configuration.url + '/rest/v1/rpc/read_application_environment', {
-      method: 'POST', headers: { apikey: configuration.key, 'Content-Type': 'application/json' },
-      body: '{}', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10_000),
-    })
-    const clientFactory = import('@supabase/supabase-js').then(({ createClient }) => createClient)
-    const [response, createClient] = await Promise.all([verification, clientFactory])
-    if (!response.ok || await response.json() !== configuration.environment) throw new Error('Application environment mismatch')
+    const { createClient } = await import('@supabase/supabase-js')
     supabase = createClient<ClientDatabase>(configuration.url, configuration.key, {
       auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
     })

@@ -6,14 +6,12 @@ import CatalogStatus from '../components/CatalogStatus'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import Empty from '../components/Empty'
 import ProductCard from '../components/ProductCard'
-import { appMode } from '../../services/supabase'
 
 const sortOptions = ['Featured', 'Price: low to high', 'Price: high to low']
 
 export default function ShopPage() {
   usePageTitle('Shop')
   const { products, catalogStatus } = useStorefront()
-  const demo = appMode === 'demo'
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
   const category = categories.find(({ key }) => key === params.get('category'))
@@ -42,8 +40,7 @@ export default function ShopPage() {
       <div className="shop-heading">
         <span className="kicker">The collection</span>
         <h1>Find your next favorite</h1>
-        <p>{demo ? 'Official releases' : 'K-pop releases'}, concert essentials, and little joys for every kind of fan.</p>
-        {demo && category?.key === 'pre-orders' && <Link to="/preorders">Browse fictional pre-order campaigns</Link>}
+        <p>K-pop releases, concert essentials, and little joys for every kind of fan.</p>
       </div>
       <div className="mobile-search">
         <Search size={17} />
@@ -86,13 +83,10 @@ export default function ShopPage() {
           </div>
           <div className="filter-note">
             <ShieldCheck size={18} />
-            {demo ? <span>
-              <b>Authenticity promise</b>
-              <small>All official items come from verified distributors.</small>
-            </span> : <span>
+            <span>
               <b>Order help</b>
               <small><Link to="/help">Shipping, pickup and returns</Link></small>
-            </span>}
+            </span>
           </div>
         </aside>
         <div className="listing">

@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { useAdmin } from '../context'
@@ -9,8 +10,7 @@ export function PageHeading({ title, description, children }: { title: string; d
   return (
     <section className="page-heading">
       <div>
-        <p className="eyebrow">{identity.kind === 'manager' ? 'BRANCH OPERATIONS PREVIEW'
-          : identity.kind === 'admin' ? 'ADMIN CONSOLE' : identity.kind === 'staff' ? 'STAFF WORKSPACE' : 'LOCAL PREVIEW'}</p>
+        <p className="eyebrow">{identity.kind === 'admin' ? 'ADMIN CONSOLE' : 'STAFF WORKSPACE'}</p>
         <h1>{title}</h1><p>{description}</p>
       </div>
       <div className="heading-actions">
@@ -61,6 +61,7 @@ export function Dialog({ title, close, children, describedBy }: { title: string;
   }, [])
   return <dialog className="admin-dialog" ref={ref} aria-labelledby={heading} aria-describedby={describedBy}
     onCancel={(event) => { event.preventDefault(); close() }}>
+    <button type="button" className="dialog-x" aria-label="Close dialog" onClick={close}><X size={18} aria-hidden="true" /></button>
     <h2 id={heading}>{title}</h2>{children}
   </dialog>
 }

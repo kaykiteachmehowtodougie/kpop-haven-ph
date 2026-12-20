@@ -13,7 +13,7 @@ export async function catalogImageUrls(assets: string[], audience: 'public' | 's
   const now = Date.now()
   for (const [key, entry] of signedUrls) if (entry.refreshAfter <= now) signedUrls.delete(key)
   for (const asset of assets) {
-    if (/^\/storefront\/reference-\d+\.jpg$/.test(asset)) urls.set(asset, asset)
+    if (/^\/storefront\/(reference-\d+\.jpg|products\/p\d+\.svg)$/.test(asset)) urls.set(asset, asset)
     if (asset.startsWith('storage:')) {
       const key = asset.slice('storage:'.length)
       const previous = signedUrls.get(audience + ':' + key)

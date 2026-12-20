@@ -1,9 +1,9 @@
+import Skeleton from '../components/Skeleton'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { money } from '../../utils/money'
 import Icon from '../components/Icon'
 import { DataTable, PageHeading, PanelHead } from '../components/Workspace'
 import { customerPageSize, readCustomerDirectory, readCustomerManagementDetail, type CustomerActivity } from '../customers/customer-api'
-import { reportDataset } from '../reports/FinancialSummary'
 import { useReport } from '../reports/report-api'
 import { ConnectedOrdersTable } from './ConnectedOrdersPage'
 
@@ -21,14 +21,14 @@ function CustomerDetails({ id, close }: { id: string; close: () => void }) {
   const panel = useRef<HTMLElement>(null)
   useEffect(() => { panel.current?.focus() }, [])
   const load = useCallback((signal: AbortSignal) => readCustomerManagementDetail(id, offset, signal), [id, offset])
-  const { data, error, retry } = useReport(load)
+  const { data, error, retry } = useReport(load, true, JSON.stringify(['customer', id, offset]))
   const customer = data?.customer
   return <section ref={panel} tabIndex={-1} className="panel orders-panel" aria-label="Customer details">
     <PanelHead title={customer?.display_name ?? 'Customer details'} description={customer?.email ?? undefined}>
       <button type="button" className="row-action" onClick={close}>Close details</button>
     </PanelHead>
     {error && <p role="alert">Could not load customer details. <button type="button" onClick={retry}>Retry</button></p>}
-    {!error && data === undefined && <p role="status">Loading customer details…</p>}
+    {!error && data === undefined && <Skeleton label="Loading customer details…" />}
     {data === null && <p role="status">Customer unavailable.</p>}
     {data && <>
       <div className="report-financial-summary"><dl>
@@ -57,11 +57,10 @@ export default function ConnectedCustomersPage() {
     return () => window.clearTimeout(timeout)
   }, [pendingSearch, query])
   const load = useCallback((signal: AbortSignal) => readCustomerDirectory(search, activity, offset, signal), [search, activity, offset])
-  const { data, error, retry } = useReport(load, !pendingSearch)
+  const { data, error, retry } = useReport(load, !pendingSearch, JSON.stringify(['customers', search, activity, offset]))
 
   return <>
     <PageHeading title="Customers" description="View customer profiles and linked order history." />
-    {data && <p className="notice report-environment" role="status">{reportDataset(data.environment)}</p>}
     <section className="workspace-tools">
       <div className="management-summary"><strong>{data?.total ?? '—'}</strong><span>customer records</span></div>
     </section>
@@ -78,7 +77,7 @@ export default function ConnectedCustomersPage() {
     </section>
     {selected && <CustomerDetails key={selected} id={selected} close={() => { setSelected(undefined); opener.current?.focus() }} />}
     {error && <p role="alert">Could not load the customer directory. <button type="button" onClick={retry}>Retry</button></p>}
-    {!data && !error && <p role="status">Loading customers…</p>}
+    {!data && !error && <Skeleton label="Loading customers…" />}
     {data && <section className="panel data-panel">
       <DataTable label="Customers" columns={['Customer', 'Contact', 'Orders', 'Lifetime net collections', 'Actions']}
         empty={!data.customers.length ? 'No matching customers.' : undefined}>

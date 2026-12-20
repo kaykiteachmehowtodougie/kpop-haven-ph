@@ -1,9 +1,9 @@
+import Skeleton from '../components/Skeleton'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { orderDate } from '../../features/orders/orderRules'
 import { money } from '../../utils/money'
 import Icon from '../components/Icon'
 import { DataTable, Dialog, Notice, PageHeading, Status } from '../components/Workspace'
-import { reportDataset } from '../reports/FinancialSummary'
 import { useReport } from '../reports/report-api'
 import ConnectedVoucherForm from '../vouchers/ConnectedVoucherForm'
 import { changeVoucherActivation, readVoucherWorkspace, saveConnectedVoucher, voucherPageSize,
@@ -41,7 +41,7 @@ export default function ConnectedVouchersPage() {
     return () => window.clearTimeout(timeout)
   }, [pendingSearch, query])
   const load = useCallback((signal: AbortSignal) => readVoucherWorkspace(search, filter, offset, signal), [search, filter, offset])
-  const report = useReport(load, !pendingSearch)
+  const report = useReport(load, !pendingSearch, JSON.stringify(['vouchers', search, filter, offset]))
   const { data } = report
   const categoryNames = new Map(data?.categories.map((category) => [category.id, category.name]))
 
@@ -75,7 +75,6 @@ export default function ConnectedVouchersPage() {
 
   return <>
     <PageHeading title="Vouchers" description="Manage discounts and free-shipping offers." />
-    {data && <p className="notice report-environment" role="status">{reportDataset(data.environment)}</p>}
     <section className="workspace-tools">
       <div className="segmented" aria-label="Voucher status">
         {filters.map(({ value, label }) => <button type="button" key={value} className={filter === value ? 'selected' : ''}
@@ -94,7 +93,7 @@ export default function ConnectedVouchersPage() {
     </section>
     <Notice text={notice} dismiss={() => setNotice('')} />
     {report.error && <p role="alert">Could not load vouchers. <button type="button" onClick={report.retry}>Retry</button></p>}
-    {!data && !report.error && <p role="status">{pendingSearch ? 'Updating voucher search…' : 'Loading vouchers…'}</p>}
+    {!data && !report.error && <Skeleton label={pendingSearch ? 'Updating voucher search…' : 'Loading vouchers…'} />}
     {data && <section className="panel data-panel">
       <DataTable label="Vouchers" columns={['Code', 'Discount', 'Minimum spend', 'Validity (PHT)', 'Eligibility', 'Uses', 'Status', 'Actions']}
         empty={!data.vouchers.length ? 'No vouchers found.' : undefined}>

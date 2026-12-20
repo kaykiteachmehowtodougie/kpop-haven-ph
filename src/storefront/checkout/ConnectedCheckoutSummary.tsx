@@ -24,6 +24,6 @@ export default function ConnectedCheckoutSummary({ quote }: { quote?: CheckoutQu
     <div><span>Shipping</span><b>{quote ? (quote.shipping ? display(quote.shipping) : 'FREE') : 'Calculated at review'}</b></div>
     {quote && <div><span>Branch</span><b>{quote.branch_name}</b></div>}
     <div className="summary-total"><span>Total</span><b>{quote ? display(quote.subtotal - quote.discount + quote.shipping) : '—'}</b></div>
-    <small><ShieldCheck size={13} /> Supabase development checkout</small>
+    <small><ShieldCheck size={13} /> Secure checkout</small>
   </aside>
 }

@@ -1,12 +1,12 @@
+import Skeleton from '../../admin/components/Skeleton'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import OrderContents from '../../features/orders/OrderContents'
-import { canSubmitProof, isElectronic, orderDate, orderStatus, paymentInstructions } from '../../features/orders/orderRules'
+import { canSubmitProof, isElectronic, orderDate, orderStatus } from '../../features/orders/orderRules'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { useAuth } from '../../services/auth-context'
 import { checkoutError } from '../../services/checkout'
 import { orderClient, privateUploadPath, readOrderDetail, uploadOrderFile, type OrderDetail } from '../../services/orders'
-import { configuredEnvironment } from '../../services/supabase'
 import { money } from '../../utils/money'
 
 function UploadEvidence({ subject, payment, done }: { subject: string; payment: boolean; done: () => void }) {
@@ -62,7 +62,7 @@ function CustomerOrderActions({ order, reload }: { order: OrderDetail; reload: (
   const [failure, setFailure] = useState('')
   const canCancel = order.fulfillment === 'placed' && order.payment === 'unpaid'
   const cancellationPending = order.cancellations.some((row) => row.state === 'pending')
-  const canRequest = ['placed', 'processing', 'packed', 'ready_for_pickup'].includes(order.fulfillment)
+  const canRequest = ['placed', 'processing'].includes(order.fulfillment)
     && !cancellationPending && order.payment !== 'awaiting_verification' && order.payment !== 'failed'
   const claim = order.claims.find((row) => row.state === 'pending')
   const canReturn = ['shipped', 'completed'].includes(order.fulfillment)
@@ -75,11 +75,7 @@ function CustomerOrderActions({ order, reload }: { order: OrderDetail; reload: (
         <p>Proof deadline: {order.deadline ? orderDate(order.deadline) : 'Unavailable'} (Manila time)</p>
       </>}
       {canSubmitProof(order) && <>
-        {configuredEnvironment === 'development' || configuredEnvironment === 'staging' ? <>
-          <h3>{configuredEnvironment === 'development' ? 'Development' : 'Staging'} payment instructions</h3>
-          <p>{paymentInstructions(order.payment_method)}</p>
-          <p>Do not transfer real funds.</p>
-        </> : <p>Online payment instructions are unavailable. Wait for approved instructions before transferring funds.</p>}
+        <p>Upload a screenshot of your payment as proof.</p>
         <UploadEvidence key={order.proofs.length} subject={order.id} payment done={reload} />
       </>}
     </>}
@@ -143,7 +139,7 @@ export default function ConnectedTrackingPage() {
           onChange={(event) => setDraft({ key, text: event.target.value })} aria-label="Order reference" placeholder="Enter order reference" required />
         <button className="btn" type="submit">Track order</button>
       </form>
-      {key && !current && <p role="status">Loading order…</p>}
+      {key && !current && <Skeleton label="Loading order…" />}
       {!key && <p>Enter your order reference or open an order from your history.</p>}
       {current?.error && <p role="alert">Could not load the order. <button type="button" onClick={() => setRevision(revision + 1)}>Retry</button></p>}
       {current?.order === null && <p role="status">Order unavailable. Check the reference in your order history.</p>}

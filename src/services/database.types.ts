@@ -1956,6 +1956,36 @@ export type Database = {
           }
           "Returns": undefined
         }
+      read_low_stock_flags: { Args: never; Returns: { branch_id: string; variant_id: string; flagged_at: string }[] }
+      set_low_stock_flag: { Args: { p_branch: string; p_variant: string; p_flagged: boolean }; Returns: undefined }
+        "create_employee": {
+          "Args": {
+            "p_email": string
+            "p_password": string
+            "p_name": string
+            "p_branches": string[]
+          }
+          "Returns": undefined
+        }
+        "reset_staff_password": {
+          "Args": {
+            "p_user": string
+            "p_password": string
+          }
+          "Returns": undefined
+        }
+        "read_staff_accounts": {
+          "Args": never
+          "Returns": Json
+        }
+        "update_staff_account": {
+          "Args": {
+            "p_user": string
+            "p_active": boolean
+            "p_branches": string[]
+          }
+          "Returns": undefined
+        }
         "set_staff_branch_access": {
           "Args": {
             "p_staff": string

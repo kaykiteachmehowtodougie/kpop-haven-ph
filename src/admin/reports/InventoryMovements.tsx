@@ -1,3 +1,4 @@
+import Skeleton from '../components/Skeleton'
 import { useEffect, useState } from 'react'
 import { orderDate } from '../../features/orders/orderRules'
 import type { Database } from '../../services/database.types'
@@ -42,7 +43,7 @@ export default function InventoryMovements({ branchId, dataset }: { branchId?: s
       }} /></label>
       {invalid && <p role="status">Choose a start date on or before the end date.</p>}
     </section>
-    {!invalid && !current && <p role="status">Loading stock movements…</p>}
+    {!invalid && !current && <Skeleton label="Loading stock movements…" />}
     {current && !rows && <p role="alert">Could not load stock movements. <button type="button" onClick={() => setRetry(retry + 1)}>Retry</button></p>}
     {rows && <>
       <ReportTable title="Stock movements" file="stock-movements-page" dataset={dataset} pageOnly

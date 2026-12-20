@@ -1,8 +1,10 @@
+import Skeleton from '../../admin/components/Skeleton'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { orderClient, readOrderList, type OrderSummary } from '../../services/orders'
 import { orderDate, orderStatus } from '../../features/orders/orderRules'
+import { pageCache } from '../../services/page-cache'
 import { money } from '../../utils/money'
 import { useStorefront } from '../StorefrontContext'
 import Button from '../components/Button'
@@ -19,12 +21,17 @@ export default function ConnectedOrderHistory({ ordersOnly }: { ordersOnly: bool
   useEffect(() => {
     const controller = new AbortController()
     void readOrderList({ before: cursor }, controller.signal).then(
-      (rows) => { if (!controller.signal.aborted) setOrders({ rows }) },
+      (rows) => {
+        if (controller.signal.aborted) return
+        pageCache.set('my-orders:' + (cursor?.id ?? ''), rows)
+        setOrders({ rows })
+      },
       () => { if (!controller.signal.aborted) setOrders({ error: true }) },
     )
     return () => controller.abort()
   }, [cursor, revision])
-  const rows = orders && 'rows' in orders ? orders.rows : undefined
+  const cacheKey = 'my-orders:' + (cursor?.id ?? '')
+  const rows = orders && 'rows' in orders ? orders.rows : orders ? undefined : pageCache.get(cacheKey) as OrderSummary[] | undefined
 
   function changePage(next?: OrderSummary) {
     setOrders(undefined)
@@ -42,7 +49,7 @@ export default function ConnectedOrderHistory({ ordersOnly }: { ordersOnly: bool
       <div className="panel-title"><div><h2 ref={heading} tabIndex={-1}>{ordersOnly ? 'Order history' : 'Recent orders'}</h2></div>
         {!ordersOnly && <Link className="btn btn-ghost" to="/account/orders">View all</Link>}
       </div>
-      {!orders && <p role="status">Loading orders…</p>}
+      {!orders && !rows && <Skeleton label="Loading orders…" />}
       {orders && 'error' in orders && <p role="alert">Could not load your orders.{' '}
         <Button variant="ghost" onClick={() => { setOrders(undefined); setRevision((value) => value + 1); heading.current?.focus() }}>Retry orders</Button></p>}
       {rows?.length === 0 && <p>{cursor ? 'No older orders on this page.' : 'No orders yet.'}</p>}
@@ -61,7 +68,7 @@ export default function ConnectedOrderHistory({ ordersOnly }: { ordersOnly: bool
 }
 
 function OrderUpdates() {
-  const [notifications, setNotifications] = useState<Notification[]>()
+  const [notifications, setNotifications] = useState<Notification[] | undefined>(() => pageCache.get('my-notices') as Notification[] | undefined)
   const [revision, setRevision] = useState(0)
   const [loadError, setLoadError] = useState(false)
   const [acknowledging, setAcknowledging] = useState<string>()
@@ -74,7 +81,7 @@ function OrderUpdates() {
         const { data, error } = await orderClient().from('notifications')
           .select('id,order_id,kind,created_at,read_at').order('created_at', { ascending: false }).limit(12).abortSignal(controller.signal)
         if (error) throw error
-        if (!controller.signal.aborted) { setNotifications(data); setLoadError(false) }
+        if (!controller.signal.aborted) { pageCache.set('my-notices', data); setNotifications(data); setLoadError(false) }
       } catch { if (!controller.signal.aborted) setLoadError(true) }
       finally { if (!controller.signal.aborted) setAcknowledging(undefined) }
     }
@@ -96,7 +103,7 @@ function OrderUpdates() {
     <div className="panel-title"><h2>Order updates</h2></div>
     {loadError ? <p role="alert">Could not load order updates.{' '}
       <Button variant="ghost" onClick={() => { setLoadError(false); setRevision((value) => value + 1) }}>Retry updates</Button></p>
-      : !notifications ? <p role="status">Loading order updates…</p> : !notifications.length && <p>No order updates yet.</p>}
+      : !notifications ? <Skeleton label="Loading order updates…" /> : !notifications.length && <p>No order updates yet.</p>}
     {noticeError && <p role="alert">Could not mark the update as read. Try again.</p>}
     {!!notifications?.length && <ul>{notifications.map((update) => <li key={update.id}>
       <Link to={'/track-order?order=' + update.order_id}>{orderStatus(update.kind)}</Link> · {orderDate(update.created_at)}
